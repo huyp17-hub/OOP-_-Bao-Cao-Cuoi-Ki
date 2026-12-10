@@ -3,8 +3,263 @@ Mã sinh viên: 202418922
 Họ tên: Phạm Nam Kha
 *@
 @page "/children"
+@using Kindergarten.Domain.Entities
+@using Kindergarten.Domain.Enums
+@using Kindergarten.Domain.Rules
+@inject ISnackbar Snackbar
 
-<PageTitle>Hồ sơ trẻ & Phụ huynh</PageTitle>
+<PageTitle>Hồ sơ trẻ &amp; Phụ huynh</PageTitle>
 
-<MudText Typo="Typo.h4" GutterBottom="true">Quản lý Hồ sơ trẻ & Phụ huynh (UC01 - UC02)</MudText>
-<MudAlert Severity="Severity.Info">Khung trang Trẻ & Phụ huynh đã sẵn sàng. Đang chờ dữ liệu từ ChildService.</MudAlert>
+<MudText Typo="Typo.h4" GutterBottom="true">Quản lý Hồ sơ trẻ &amp; Phụ huynh</MudText>
+<MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-4">
+    Thêm mới hoặc cập nhật hồ sơ trẻ, thông tin phụ huynh, diện chính sách và danh sách dị ứng.
+</MudText>
+
+<MudAlert Severity="Severity.Info" Dense="true" Class="mb-4">
+    Giao diện đang hiển thị dữ liệu mẫu cục bộ để kiểm thử UI. Khi dịch vụ ở tầng Application hoàn tất, dữ liệu sẽ được kết nối trực tiếp.
+</MudAlert>
+
+<MudGrid Spacing="3">
+    <MudItem xs="12" md="5">
+        <MudPaper Elevation="2" Class="pa-4">
+            <MudText Typo="Typo.h6" GutterBottom="true">
+                @(_editingChild is null ? "Tiếp nhận hồ sơ trẻ mới" : $"Cập nhật hồ sơ: {_editingChild.FullName}")
+            </MudText>
+
+            <MudTextField @bind-Value="_childId" Label="Mã hồ sơ trẻ" Variant="Variant.Outlined" Class="mb-3" Required="true" Disabled="@(_editingChild is not null)" />
+            <MudTextField @bind-Value="_childFullName" Label="Họ và tên trẻ" Variant="Variant.Outlined" Class="mb-3" Required="true" />
+
+            <MudDatePicker @bind-Date="_childDobDateTime"
+                           Label="Ngày sinh của trẻ"
+                           Variant="Variant.Outlined"
+                           DateFormat="dd/MM/yyyy"
+                           Class="mb-3" />
+
+            <MudSelect @bind-Value="_childGender" Label="Giới tính" Variant="Variant.Outlined" Class="mb-3">
+                <MudSelectItem Value="Gender.Male">Nam</MudSelectItem>
+                <MudSelectItem Value="Gender.Female">Nữ</MudSelectItem>
+            </MudSelect>
+
+            <MudTextField @bind-Value="_parentFullName" Label="Họ tên phụ huynh" Variant="Variant.Outlined" Class="mb-3" Required="true" />
+            <MudTextField @bind-Value="_parentPhone" Label="Số điện thoại (10 số, bắt đầu bằng 0)" Variant="Variant.Outlined" Class="mb-3" Required="true" />
+            <MudTextField @bind-Value="_parentAddress" Label="Địa chỉ liên hệ" Variant="Variant.Outlined" Class="mb-3" Required="true" />
+            <MudTextField @bind-Value="_allergiesInput"
+                          Label="Chất gây dị ứng (phân cách bằng dấu phẩy)"
+                          HelperText="Ví dụ: hải sản, đậu phộng, sữa bò"
+                          Variant="Variant.Outlined"
+                          Class="mb-3" />
+
+            <MudSwitch @bind-Value="_isPolicyBeneficiary" Color="Color.Primary" Class="mb-4">
+                Trẻ thuộc diện chính sách
+            </MudSwitch>
+
+            <MudStack Row="true" Spacing="2">
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="@SaveChildProfile">
+                    @(_editingChild is null ? "Lưu hồ sơ" : "Cập nhật")
+                </MudButton>
+                @if (_editingChild is not null)
+                {
+                    <MudButton Variant="Variant.Outlined" Color="Color.Default" OnClick="@ResetForm">
+                        Hủy
+                    </MudButton>
+                }
+            </MudStack>
+        </MudPaper>
+    </MudItem>
+
+    <MudItem xs="12" md="7">
+        <MudPaper Elevation="2" Class="pa-4">
+            <MudTextField @bind-Value="_searchText"
+                          Label="Tìm kiếm theo tên trẻ, mã hồ sơ hoặc phụ huynh"
+                          Variant="Variant.Outlined"
+                          Adornment="Adornment.Start"
+                          AdornmentIcon="@Icons.Material.Filled.Search"
+                          Immediate="true"
+                          Class="mb-4" />
+
+            <MudTable Items="@FilteredChildren" Hover="true" Striped="true" Dense="true">
+                <HeaderContent>
+                    <MudTh>Mã</MudTh>
+                    <MudTh>Họ tên trẻ</MudTh>
+                    <MudTh>Tuổi (tháng)</MudTh>
+                    <MudTh>Khối gợi ý</MudTh>
+                    <MudTh>Phụ huynh</MudTh>
+                    <MudTh>Dị ứng / Chính sách</MudTh>
+                    <MudTh>Thao tác</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd DataLabel="Mã">@context.Id</MudTd>
+                    <MudTd DataLabel="Họ tên trẻ">@context.FullName</MudTd>
+                    <MudTd DataLabel="Tuổi (tháng)">@context.AgeInMonths</MudTd>
+                    <MudTd DataLabel="Khối gợi ý">@GetSuggestedGradeText(context.AgeInMonths)</MudTd>
+                    <MudTd DataLabel="Phụ huynh">@context.Parent.FullName (@context.Parent.Phone)</MudTd>
+                    <MudTd DataLabel="Dị ứng / Chính sách">
+                        @if (context.IsPolicyBeneficiary)
+                        {
+                            <MudChip T="string" Size="Size.Small" Color="Color.Info">Diện chính sách</MudChip>
+                        }
+                        @if (context.Allergies.Count > 0)
+                        {
+                            <MudChip T="string" Size="Size.Small" Color="Color.Warning">
+                                Dị ứng: @string.Join(", ", context.Allergies)
+                            </MudChip>
+                        }
+                    </MudTd>
+                    <MudTd DataLabel="Thao tác">
+                        <MudIconButton Icon="@Icons.Material.Filled.Edit"
+                                       Size="Size.Small"
+                                       Color="Color.Primary"
+                                       OnClick="@(() => BeginEdit(context))" />
+                    </MudTd>
+                </RowTemplate>
+            </MudTable>
+        </MudPaper>
+    </MudItem>
+</MudGrid>
+
+@code {
+    private readonly List<ChildProfile> _children = [];
+    private ChildProfile? _editingChild;
+
+    private string _childId = "HS001";
+    private string _childFullName = string.Empty;
+    private DateTime? _childDobDateTime = DateTime.Today.AddYears(-3);
+    private Gender _childGender = Gender.Male;
+    private string _parentFullName = string.Empty;
+    private string _parentPhone = string.Empty;
+    private string _parentAddress = string.Empty;
+    private string _allergiesInput = string.Empty;
+    private bool _isPolicyBeneficiary;
+    private string _searchText = string.Empty;
+
+    /// <summary>
+    /// Khởi tạo danh sách hồ sơ mẫu trên giao diện để kiểm thử hiển thị.
+    /// </summary>
+    protected override void OnInitialized()
+    {
+        var parent1 = new Parent("PH001", "Trần Thị Mai", "0912345678", "Hai Bà Trưng, Hà Nội");
+        var child1 = new ChildProfile("HS001", "Trần Minh Anh", DateOnly.FromDateTime(DateTime.Today.AddYears(-3)), Gender.Female, parent1, isPolicyBeneficiary: true);
+        child1.AddAllergy("đậu phộng");
+
+        var parent2 = new Parent("PH002", "Lê Văn Hùng", "0987654321", "Cầu Giấy, Hà Nội");
+        var child2 = new ChildProfile("HS002", "Lê Hoàng Nam", DateOnly.FromDateTime(DateTime.Today.AddYears(-4)), Gender.Male, parent2);
+        child2.AddAllergy("hải sản");
+
+        _children.AddRange([child1, child2]);
+        PrepareNextId();
+    }
+
+    private IEnumerable<ChildProfile> FilteredChildren =>
+        string.IsNullOrWhiteSpace(_searchText)
+            ? _children
+            : _children.Where(c =>
+                c.FullName.Contains(_searchText.Trim(), StringComparison.OrdinalIgnoreCase) ||
+                c.Id.Contains(_searchText.Trim(), StringComparison.OrdinalIgnoreCase) ||
+                c.Parent.FullName.Contains(_searchText.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// Lưu hồ sơ trẻ mới hoặc cập nhật thông tin trên danh sách giao diện.
+    /// </summary>
+    private void SaveChildProfile()
+    {
+        if (string.IsNullOrWhiteSpace(_childFullName) || string.IsNullOrWhiteSpace(_parentFullName))
+        {
+            Snackbar.Add("Vui lòng nhập đầy đủ họ tên trẻ và phụ huynh.", Severity.Warning);
+            return;
+        }
+
+        try
+        {
+            var dob = DateOnly.FromDateTime(_childDobDateTime ?? DateTime.Today.AddYears(-3));
+
+            if (_editingChild is null)
+            {
+                var parent = new Parent($"PH-{Guid.NewGuid().ToString()[..6]}", _parentFullName, _parentPhone, _parentAddress);
+                var child = new ChildProfile(_childId.Trim(), _childFullName, dob, _childGender, parent, _isPolicyBeneficiary);
+                ApplyAllergies(child, _allergiesInput);
+                _children.Add(child);
+                Snackbar.Add("Đã thêm hồ sơ trẻ mới.", Severity.Success);
+            }
+            else
+            {
+                _editingChild.FullName = _childFullName;
+                _editingChild.Parent.FullName = _parentFullName;
+                _editingChild.Parent.Phone = _parentPhone;
+                _editingChild.Parent.Address = _parentAddress;
+                _editingChild.IsPolicyBeneficiary = _isPolicyBeneficiary;
+
+                foreach (var existing in _editingChild.Allergies.ToList())
+                {
+                    _editingChild.RemoveAllergy(existing);
+                }
+
+                ApplyAllergies(_editingChild, _allergiesInput);
+                Snackbar.Add("Đã cập nhật thông tin hồ sơ trẻ.", Severity.Success);
+            }
+
+            ResetForm();
+        }
+        catch (ArgumentException ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+    }
+
+    /// <summary>
+    /// Nạp dữ liệu của một hồ sơ trẻ lên biểu mẫu để chỉnh sửa.
+    /// </summary>
+    private void BeginEdit(ChildProfile child)
+    {
+        _editingChild = child;
+        _childId = child.Id;
+        _childFullName = child.FullName;
+        _childDobDateTime = child.DateOfBirth.ToDateTime(TimeOnly.MinValue);
+        _childGender = child.Gender;
+        _parentFullName = child.Parent.FullName;
+        _parentPhone = child.Parent.Phone;
+        _parentAddress = child.Parent.Address;
+        _allergiesInput = string.Join(", ", child.Allergies);
+        _isPolicyBeneficiary = child.IsPolicyBeneficiary;
+    }
+
+    /// <summary>
+    /// Đặt lại biểu mẫu về trạng thái thêm mới.
+    /// </summary>
+    private void ResetForm()
+    {
+        _editingChild = null;
+        _childFullName = string.Empty;
+        _childDobDateTime = DateTime.Today.AddYears(-3);
+        _childGender = Gender.Male;
+        _parentFullName = string.Empty;
+        _parentPhone = string.Empty;
+        _parentAddress = string.Empty;
+        _allergiesInput = string.Empty;
+        _isPolicyBeneficiary = false;
+        PrepareNextId();
+    }
+
+    private void PrepareNextId()
+    {
+        _childId = $"HS{(_children.Count + 1):D3}";
+    }
+
+    private static void ApplyAllergies(ChildProfile child, string rawText)
+    {
+        if (string.IsNullOrWhiteSpace(rawText))
+        {
+            return;
+        }
+
+        foreach (var part in rawText.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            child.AddAllergy(part);
+        }
+    }
+
+    private static string GetSuggestedGradeText(int ageInMonths)
+    {
+        var grade = GradeRules.GetGrade(ageInMonths);
+        return grade.HasValue ? grade.Value.ToVietnamese() : "Ngoài độ tuổi (18–71 tháng)";
+    }
+}
