@@ -3,8 +3,147 @@ Mã sinh viên: 202418922
 Họ tên: Phạm Nam Kha
 *@
 @page "/dashboard"
+@using Kindergarten.Domain.Enums
+@using Kindergarten.Domain.Rules
 
 <PageTitle>Trang chủ tổng quan</PageTitle>
 
-<MudText Typo="Typo.h4" GutterBottom="true">Trang chủ tổng quan</MudText>
-<MudAlert Severity="Severity.Info">Khung trang tổng quan đã sẵn sàng. Đang chờ dữ liệu từ DashboardService.</MudAlert>
+<MudText Typo="Typo.h4" GutterBottom="true">Trang chủ tổng quan nhà trường</MudText>
+<MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-4">
+    Thống kê nhanh sĩ số trẻ, tình hình lớp học, cảnh báo sức khỏe và thực đơn trong ngày.
+</MudText>
+
+<MudAlert Severity="Severity.Info" Dense="true" Class="mb-4">
+    Giao diện đang hiển thị số liệu tổng hợp mẫu. Khi dịch vụ DashboardService ở tầng Application hoàn tất, dữ liệu sẽ được cập nhật tự động.
+</MudAlert>
+
+<MudGrid Spacing="3" Class="mb-4">
+    <MudItem xs="12" sm="6" md="3">
+        <MudPaper Elevation="2" Class="pa-4">
+            <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center">
+                <div>
+                    <MudText Typo="Typo.body2" Color="Color.Secondary">Tổng số trẻ</MudText>
+                    <MudText Typo="Typo.h4">@_classes.Sum(c => c.EnrolledCount)</MudText>
+                </div>
+                <MudAvatar Color="Color.Primary" Variant="Variant.Filled">
+                    <MudIcon Icon="@Icons.Material.Filled.ChildCare" />
+                </MudAvatar>
+            </MudStack>
+        </MudPaper>
+    </MudItem>
+
+    <MudItem xs="12" sm="6" md="3">
+        <MudPaper Elevation="2" Class="pa-4">
+            <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center">
+                <div>
+                    <MudText Typo="Typo.body2" Color="Color.Secondary">Số lớp hoạt động</MudText>
+                    <MudText Typo="Typo.h4">@_classes.Count</MudText>
+                </div>
+                <MudAvatar Color="Color.Info" Variant="Variant.Filled">
+                    <MudIcon Icon="@Icons.Material.Filled.Class" />
+                </MudAvatar>
+            </MudStack>
+        </MudPaper>
+    </MudItem>
+
+    <MudItem xs="12" sm="6" md="3">
+        <MudPaper Elevation="2" Class="pa-4">
+            <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center">
+                <div>
+                    <MudText Typo="Typo.body2" Color="Color.Secondary">Cảnh báo sức khỏe</MudText>
+                    <MudText Typo="Typo.h4" Color="Color.Warning">@_todayAlerts.Count</MudText>
+                </div>
+                <MudAvatar Color="Color.Warning" Variant="Variant.Filled">
+                    <MudIcon Icon="@Icons.Material.Filled.HealthAndSafety" />
+                </MudAvatar>
+            </MudStack>
+        </MudPaper>
+    </MudItem>
+
+    <MudItem xs="12" sm="6" md="3">
+        <MudPaper Elevation="2" Class="pa-4">
+            <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center">
+                <div>
+                    <MudText Typo="Typo.body2" Color="Color.Secondary">Thực đơn hôm nay</MudText>
+                    <MudText Typo="Typo.h4" Color="Color.Success">3 bữa</MudText>
+                </div>
+                <MudAvatar Color="Color.Success" Variant="Variant.Filled">
+                    <MudIcon Icon="@Icons.Material.Filled.RestaurantMenu" />
+                </MudAvatar>
+            </MudStack>
+        </MudPaper>
+    </MudItem>
+</MudGrid>
+
+<MudGrid Spacing="3">
+    <MudItem xs="12" md="7">
+        <MudPaper Elevation="2" Class="pa-4">
+            <MudText Typo="Typo.h6" GutterBottom="true">Tình hình sĩ số theo lớp</MudText>
+            <MudTable Items="@_classes" Hover="true" Striped="true" Dense="true">
+                <HeaderContent>
+                    <MudTh>Tên lớp</MudTh>
+                    <MudTh>Khối</MudTh>
+                    <MudTh>Giáo viên</MudTh>
+                    <MudTh>Sĩ số</MudTh>
+                    <MudTh>Trạng thái</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd DataLabel="Tên lớp">@context.ClassName</MudTd>
+                    <MudTd DataLabel="Khối">@context.Grade.ToVietnamese()</MudTd>
+                    <MudTd DataLabel="Giáo viên">@context.TeacherName</MudTd>
+                    <MudTd DataLabel="Sĩ số">@context.EnrolledCount / @GradeRules.GetCapacity(context.Grade)</MudTd>
+                    <MudTd DataLabel="Trạng thái">
+                        @{
+                            var capacity = GradeRules.GetCapacity(context.Grade);
+                        }
+                        <MudChip T="string"
+                                 Size="Size.Small"
+                                 Color="@(context.EnrolledCount >= capacity ? Color.Error : Color.Success)">
+                            @(context.EnrolledCount >= capacity ? "Đã đủ sĩ số" : "Còn chỗ")
+                        </MudChip>
+                    </MudTd>
+                </RowTemplate>
+            </MudTable>
+        </MudPaper>
+    </MudItem>
+
+    <MudItem xs="12" md="5">
+        <MudPaper Elevation="2" Class="pa-4">
+            <MudText Typo="Typo.h6" GutterBottom="true">Trẻ cần theo dõi sức khỏe hôm nay</MudText>
+            @if (_todayAlerts.Count == 0)
+            {
+                <MudAlert Severity="Severity.Success" Dense="true">Tất cả trẻ đều có sức khỏe bình thường.</MudAlert>
+            }
+            else
+            {
+                @foreach (var alert in _todayAlerts)
+                {
+                    <MudAlert Severity="@(alert.Status == HealthStatus.NeedPickup ? Severity.Error : Severity.Warning)"
+                              Dense="true"
+                              Class="mb-2">
+                        <strong>@alert.ChildName</strong> (@alert.ClassName) — @alert.Temperature.ToString("0.0") °C: @alert.Message
+                    </MudAlert>
+                }
+            }
+        </MudPaper>
+    </MudItem>
+</MudGrid>
+
+@code {
+    private sealed record ClassSummaryItem(string ClassName, Grade Grade, string TeacherName, int EnrolledCount);
+    private sealed record HealthAlertSummary(string ChildName, string ClassName, decimal Temperature, HealthStatus Status, string Message);
+
+    private readonly List<ClassSummaryItem> _classes =
+    [
+        new("Nhà trẻ 1", Grade.NhaTre, "Cô Nguyễn Thu Hà", 18),
+        new("Mầm 1", Grade.Mam, "Cô Trần Lan Anh", 25),
+        new("Chồi 1", Grade.Choi, "Cô Lê Minh Tâm", 27),
+        new("Lá 1", Grade.La, "Cô Phạm Ngọc Diệp", 31)
+    ];
+
+    private readonly List<HealthAlertSummary> _todayAlerts =
+    [
+        new("Lê Hoàng Nam", "Chồi 1", 37.8m, HealthStatus.Fever, "Sốt nhẹ, đã báo phụ huynh"),
+        new("Đỗ Gia Bảo", "Mầm 1", 38.6m, HealthStatus.NeedPickup, "Sốt cao, yêu cầu phụ huynh đón về")
+    ];
+}
