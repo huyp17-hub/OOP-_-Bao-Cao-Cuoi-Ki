@@ -1,0 +1,90 @@
+# Trao đổi công việc: Huy và Kha
+
+File này ghi những phần cần sửa và câu hỏi giữa hai người.
+
+**Cách dùng**
+- Trước khi đọc hoặc sửa: `git checkout main && git pull`.
+- Làm xong việc nào thì đổi `[ ]` thành `[x]`, ghi thêm ngày và mã commit ở cuối dòng.
+- Muốn hỏi hoặc nhờ sửa thì thêm dòng vào mục 3.
+- Riêng file này được commit thẳng lên `main`, để hai người thấy ngay: `git commit -m "docs: cập nhật trao đổi"`.
+
+---
+
+## 1. Việc của Kha (hạn: tối 13/12)
+
+Giao diện đã merge vào `main` ngày 11/12. Việc còn lại là thay dữ liệu giả bằng dữ liệu thật từ service.
+
+Tạo nhánh mới từ `main`: `git checkout -b feature/noi-service`. Nên làm theo thứ tự dưới đây.
+
+**Áp dụng cho cả 5 trang**
+- Thêm `@using Kindergarten.Application.Services` và `@inject` service cần dùng.
+- Xóa dữ liệu mẫu và dòng thông báo "đang hiển thị dữ liệu mẫu".
+- Không tự tính nghiệp vụ trong trang.
+- Khi lưu, bắt `DomainException` (trong `Kindergarten.Domain.Exceptions`) và `ArgumentException`, rồi hiện `ex.Message` bằng Snackbar.
+
+### 1.1. Trẻ & Phụ huynh: `Children.razor`
+Dùng `ChildService`.
+- [ ] Danh sách và tìm kiếm dùng `GetChildren(keyword)`; thêm, sửa dùng `AddChild`, `UpdateChild`
+- [ ] Bỏ ô nhập mã, hệ thống tự sinh `TR001`
+- [ ] Chọn phụ huynh có sẵn từ `GetParents()`. Hiện mỗi lần thêm trẻ lại tạo phụ huynh mới, nên anh chị em không được giảm học phí (**sai BR08**)
+- [ ] Khi sửa trẻ, khóa ô ngày sinh, giới tính và phụ huynh (Domain không cho đổi)
+- [ ] Thêm tab Phụ huynh: bảng, số con, thêm và sửa (UC02)
+- [ ] Thêm cột ngày sinh và lớp vào bảng trẻ
+
+### 1.2. Sức khỏe: `Health.razor`
+Dùng `HealthService`, `EnrollmentService`.
+- [ ] Chọn lớp (`GetClasses()`) và ngày, hiện các trẻ trong lớp để nhập
+- [ ] Lưu bằng `Record(...)`, đọc bằng `GetChecks(classId, date)`
+- [ ] Xóa `ClassifyPreviewStatus`, dùng `check.Status`. Hiện nhập 50°C vẫn lưu được (**sai BR05**)
+- [ ] Nhiệt độ và cân nặng đổi từ `decimal` sang `double`
+- [ ] Đăng ký `FeverDetected` trong `OnInitialized`, hủy trong `Dispose`; handler gọi `InvokeAsync(StateHasChanged)`
+- [ ] Tô vàng trẻ sốt, tô đỏ trẻ cần đón về
+- [ ] Xem lịch sử 7 ngày bằng `GetHistory(childId, 7)`
+
+### 1.3. Thực đơn: `Menu.razor`
+Dùng `MenuService`, `EnrollmentService`.
+- [ ] Đổi ngày thì tải lại bằng `GetMenu(date)`
+- [ ] Thêm, xóa món bằng `AddDish`, `RemoveDish`. Hiện thêm được món trùng tên trong một bữa (**sai BR06**)
+- [ ] Thêm ô năng lượng (kcal)
+- [ ] Thêm ô chọn lớp, cảnh báo lấy từ `GetAllergyWarnings(date, classId)`
+
+### 1.4. Phụ huynh: `ParentPortal.razor`
+Dùng `ChildService`, `EnrollmentService`, `HealthService`, `TuitionService`.
+- [ ] Chọn phụ huynh trước, rồi chọn con
+- [ ] Học phí dùng `Calculate(childId, year, month)`, xóa công thức tự viết. Hiện đang giảm cả tiền ăn (**sai BR09**)
+- [ ] Lịch sử sức khỏe dùng `GetHistory(childId, 7)`
+
+### 1.5. Tổng quan: `Dashboard.razor`
+Dùng `DashboardService`, `HealthService`, `EnrollmentService`.
+- [ ] 4 thẻ số liệu từ `GetSummary()`, đổi thẻ "Thực đơn hôm nay" thành "Lớp đã đủ sĩ số"
+- [ ] Trẻ sốt hôm nay từ `GetFeverToday()`
+- [ ] Bảng sĩ số lớp từ `GetClasses()`, dùng `Capacity` và `IsFull` có sẵn
+
+### 1.6. Sửa nhỏ
+- [ ] Tách `UserRole` ra file riêng, đổi header trong `RoleState.cs` theo mẫu chung
+- [ ] Xóa `NavMenu.razor.css` vì không còn dùng
+
+**Xong khi:** `dotnet build` không cảnh báo, `dotnet test` đạt, đã thử nhập sai, đã mở Pull Request vào `main`.
+
+---
+
+## 2. Việc của Huy
+
+- [x] Repository JSON, 6 service, đăng ký DI (11/12)
+- [x] Merge nhánh của Kha, đăng ký `RoleState` trong `Program.cs` (11/12)
+- [ ] Trang Lớp học `Classes.razor` (12/12)
+- [ ] Trang Học phí `Tuition.razor` (12/12)
+- [ ] Bổ sung nội dung `docs/analysis.md` (file đang rỗng)
+- [ ] Xem và merge Pull Request của Kha
+
+Để tránh xung đột, Kha không sửa `Classes.razor`, `Tuition.razor`, `Program.cs` và các tầng Domain, Application, Infrastructure. Cần đổi gì ở đó thì ghi vào mục 3.
+
+---
+
+## 3. Hỏi đáp và nhờ sửa
+
+Thêm dòng mới ở cuối bảng. Trạng thái: `Chờ` hoặc `Xong`.
+
+| Ngày | Từ → Đến | Nội dung | Trả lời | Trạng thái |
+|---|---|---|---|---|
+| 11/12 | Huy → Kha | Xem mục 1, thấy chỗ nào chưa rõ hoặc không kịp thì ghi vào đây | | Chờ |
