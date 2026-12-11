@@ -59,6 +59,11 @@ public sealed partial class Parent : Person
     }
 
     /// <summary>
+    /// Gỡ trẻ khỏi danh sách con (dùng khi xóa hồ sơ trẻ).
+    /// </summary>
+    internal void RemoveChild(ChildProfile child) => _children.Remove(child);
+
+    /// <summary>
     /// Trả về thứ tự con theo ngày sinh (con lớn nhất là 1).
     /// </summary>
     public int GetSiblingOrder(ChildProfile child)
