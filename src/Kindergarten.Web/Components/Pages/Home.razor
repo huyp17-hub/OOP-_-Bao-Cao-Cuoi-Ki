@@ -1,12 +1,149 @@
-﻿@page "/"
+﻿@*
+Mã sinh viên: 202418922
+Họ tên: Phạm Nam Kha
+*@
+@page "/"
+@inject RoleState RoleState
+@inject NavigationManager Navigation
 
-<PageTitle>Quản lý nhà trẻ</PageTitle>
+<PageTitle>Chọn vai trò - Quản lý nhà trẻ</PageTitle>
 
-<MudText Typo="Typo.h4" Class="mb-4">Hệ thống quản lý nhà trẻ/mẫu giáo</MudText>
-<MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="@(() => count++)">
-    Bấm thử: @count
-</MudButton>
+<MudText Typo="Typo.h4" GutterBottom="true">Hệ Thống Quản Lý Nhà Trẻ / Mẫu Giáo</MudText>
+<MudText Typo="Typo.subtitle1" Color="Color.Secondary" Class="mb-6">
+    Vui lòng chọn vai trò của bạn để truy cập các chức năng tương ứng:
+</MudText>
+
+<MudGrid Spacing="4">
+    <MudItem xs="12" sm="6" md="4">
+        <MudCard Elevation="3" Class="pa-4 cursor-pointer" @onclick="@(() => SelectRole(UserRole.Manager, "/children"))">
+            <MudCardHeader>
+                <CardHeaderAvatar>
+                    <MudAvatar Color="Color.Primary">
+                        <MudIcon Icon="@Icons.Material.Filled.ManageAccounts" />
+                    </MudAvatar>
+                </CardHeaderAvatar>
+                <CardHeaderContent>
+                    <MudText Typo="Typo.h6">Quản lý</MudText>
+                    <MudText Typo="Typo.body2" Color="Color.Secondary">Ban giám hiệu / Văn phòng</MudText>
+                </CardHeaderContent>
+            </MudCardHeader>
+            <MudCardContent>
+                <MudText Typo="Typo.body2">
+                    Quản lý hồ sơ trẻ, thông tin phụ huynh, tạo lớp học và xếp trẻ vào lớp phù hợp độ tuổi.
+                </MudText>
+            </MudCardContent>
+            <MudCardActions>
+                <MudButton Variant="Variant.Text" Color="Color.Primary">Truy cập</MudButton>
+            </MudCardActions>
+        </MudCard>
+    </MudItem>
+
+    <MudItem xs="12" sm="6" md="4">
+        <MudCard Elevation="3" Class="pa-4 cursor-pointer" @onclick="@(() => SelectRole(UserRole.Teacher, "/health"))">
+            <MudCardHeader>
+                <CardHeaderAvatar>
+                    <MudAvatar Color="Color.Success">
+                        <MudIcon Icon="@Icons.Material.Filled.HealthAndSafety" />
+                    </MudAvatar>
+                </CardHeaderAvatar>
+                <CardHeaderContent>
+                    <MudText Typo="Typo.h6">Giáo viên</MudText>
+                    <MudText Typo="Typo.body2" Color="Color.Secondary">Phụ trách lớp học</MudText>
+                </CardHeaderContent>
+            </MudCardHeader>
+            <MudCardContent>
+                <MudText Typo="Typo.body2">
+                    Ghi nhận kiểm tra sức khỏe hằng ngày, theo dõi thân nhiệt, cân nặng và cảnh báo trẻ sốt.
+                </MudText>
+            </MudCardContent>
+            <MudCardActions>
+                <MudButton Variant="Variant.Text" Color="Color.Success">Truy cập</MudButton>
+            </MudCardActions>
+        </MudCard>
+    </MudItem>
+
+    <MudItem xs="12" sm="6" md="4">
+        <MudCard Elevation="3" Class="pa-4 cursor-pointer" @onclick="@(() => SelectRole(UserRole.Nutritionist, "/menu"))">
+            <MudCardHeader>
+                <CardHeaderAvatar>
+                    <MudAvatar Color="Color.Warning">
+                        <MudIcon Icon="@Icons.Material.Filled.RestaurantMenu" />
+                    </MudAvatar>
+                </CardHeaderAvatar>
+                <CardHeaderContent>
+                    <MudText Typo="Typo.h6">Nhân viên dinh dưỡng</MudText>
+                    <MudText Typo="Typo.body2" Color="Color.Secondary">Bếp ăn &amp; Dinh dưỡng</MudText>
+                </CardHeaderContent>
+            </MudCardHeader>
+            <MudCardContent>
+                <MudText Typo="Typo.body2">
+                    Lập thực đơn 3 bữa theo ngày (Sáng, Trưa, Xế) và kiểm tra cảnh báo dị ứng thực phẩm theo lớp.
+                </MudText>
+            </MudCardContent>
+            <MudCardActions>
+                <MudButton Variant="Variant.Text" Color="Color.Warning">Truy cập</MudButton>
+            </MudCardActions>
+        </MudCard>
+    </MudItem>
+
+    <MudItem xs="12" sm="6" md="4">
+        <MudCard Elevation="3" Class="pa-4 cursor-pointer" @onclick="@(() => SelectRole(UserRole.Accountant, "/tuition"))">
+            <MudCardHeader>
+                <CardHeaderAvatar>
+                    <MudAvatar Color="Color.Info">
+                        <MudIcon Icon="@Icons.Material.Filled.Payments" />
+                    </MudAvatar>
+                </CardHeaderAvatar>
+                <CardHeaderContent>
+                    <MudText Typo="Typo.h6">Kế toán</MudText>
+                    <MudText Typo="Typo.body2" Color="Color.Secondary">Tài chính &amp; Học phí</MudText>
+                </CardHeaderContent>
+            </MudCardHeader>
+            <MudCardContent>
+                <MudText Typo="Typo.body2">
+                    Tính học phí hằng tháng theo khối, số ngày ăn và áp dụng các mức giảm trừ chính sách.
+                </MudText>
+            </MudCardContent>
+            <MudCardActions>
+                <MudButton Variant="Variant.Text" Color="Color.Info">Truy cập</MudButton>
+            </MudCardActions>
+        </MudCard>
+    </MudItem>
+
+    <MudItem xs="12" sm="6" md="4">
+        <MudCard Elevation="3" Class="pa-4 cursor-pointer" @onclick="@(() => SelectRole(UserRole.Parent, "/parent-portal"))">
+            <MudCardHeader>
+                <CardHeaderAvatar>
+                    <MudAvatar Color="Color.Secondary">
+                        <MudIcon Icon="@Icons.Material.Filled.FamilyRestroom" />
+                    </MudAvatar>
+                </CardHeaderAvatar>
+                <CardHeaderContent>
+                    <MudText Typo="Typo.h6">Phụ huynh</MudText>
+                    <MudText Typo="Typo.body2" Color="Color.Secondary">Gia đình học sinh</MudText>
+                </CardHeaderContent>
+            </MudCardHeader>
+            <MudCardContent>
+                <MudText Typo="Typo.body2">
+                    Tra cứu hồ sơ của con, theo dõi lịch sử sức khỏe 7 ngày gần nhất và chi tiết học phí tháng.
+                </MudText>
+            </MudCardContent>
+            <MudCardActions>
+                <MudButton Variant="Variant.Text" Color="Color.Secondary">Truy cập</MudButton>
+            </MudCardActions>
+        </MudCard>
+    </MudItem>
+</MudGrid>
 
 @code {
-    private int count;
+    /// <summary>
+    /// Lưu vai trò được chọn vào RoleState và điều hướng tới trang chức năng chính.
+    /// </summary>
+    /// <param name="role">Vai trò người dùng đã chọn.</param>
+    /// <param name="targetUrl">Đường dẫn trang chức năng mặc định của vai trò.</param>
+    private void SelectRole(UserRole role, string targetUrl)
+    {
+        RoleState.SetRole(role);
+        Navigation.NavigateTo(targetUrl);
+    }
 }
