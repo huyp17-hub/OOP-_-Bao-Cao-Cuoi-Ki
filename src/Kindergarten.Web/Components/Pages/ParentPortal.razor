@@ -1,0 +1,187 @@
+﻿@*
+Mã sinh viên: 202418922
+Họ tên: Phạm Nam Kha
+*@
+@page "/parent-portal"
+@using Kindergarten.Domain.Enums
+@using Kindergarten.Domain.Rules
+
+<PageTitle>Thông tin của con</PageTitle>
+
+<MudText Typo="Typo.h4" GutterBottom="true">Cổng thông tin Phụ huynh</MudText>
+<MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-4">
+    Tra cứu hồ sơ học tập, lịch sử kiểm tra sức khỏe 7 ngày gần nhất và chi tiết học phí tháng của con.
+</MudText>
+
+<MudAlert Severity="Severity.Info" Dense="true" Class="mb-4">
+    Giao diện đang hiển thị dữ liệu mẫu của phụ huynh. Khi dịch vụ tầng Application hoàn tất, dữ liệu sẽ được nạp theo hồ sơ thực tế.
+</MudAlert>
+
+<MudPaper Elevation="2" Class="pa-4 mb-4">
+    <MudGrid>
+        <MudItem xs="12" sm="6" md="4" Class="d-flex align-center">
+            <MudSelect @bind-Value="_selectedChildId" Label="Chọn hồ sơ con" Variant="Variant.Outlined" FullWidth="true">
+                @foreach (var child in _children)
+                {
+                    <MudSelectItem Value="@child.Id">@child.FullName (@child.ClassName)</MudSelectItem>
+                }
+            </MudSelect>
+        </MudItem>
+    </MudGrid>
+</MudPaper>
+
+@if (SelectedChild is not null)
+{
+    <MudGrid Spacing="3">
+        <MudItem xs="12" md="5">
+            <MudPaper Elevation="2" Class="pa-4 mb-4">
+                <MudText Typo="Typo.h6" GutterBottom="true">Thông tin hồ sơ trẻ</MudText>
+                <MudList T="string" Dense="true">
+                    <MudListItem Icon="@Icons.Material.Filled.Badge">
+                        Mã hồ sơ: <strong>@SelectedChild.Id</strong>
+                    </MudListItem>
+                    <MudListItem Icon="@Icons.Material.Filled.Person">
+                        Họ tên trẻ: <strong>@SelectedChild.FullName</strong>
+                    </MudListItem>
+                    <MudListItem Icon="@Icons.Material.Filled.Cake">
+                        Ngày sinh: <strong>@SelectedChild.DateOfBirth.ToString("dd/MM/yyyy")</strong>
+                    </MudListItem>
+                    <MudListItem Icon="@Icons.Material.Filled.Class">
+                        Lớp / Khối: <strong>@SelectedChild.ClassName (@SelectedChild.Grade.ToVietnamese())</strong>
+                    </MudListItem>
+                    <MudListItem Icon="@Icons.Material.Filled.WarningAmber">
+                        Dị ứng: <strong>@(SelectedChild.Allergies.Count == 0 ? "Không ghi nhận" : string.Join(", ", SelectedChild.Allergies))</strong>
+                    </MudListItem>
+                </MudList>
+            </MudPaper>
+
+            <MudPaper Elevation="2" Class="pa-4">
+                <MudText Typo="Typo.h6" GutterBottom="true">Chi tiết học phí tháng @DateTime.Today.Month/@DateTime.Today.Year</MudText>
+                @{
+                    var baseFee = GradeRules.GetBaseTuition(SelectedChild.Grade);
+                    var mealFee = SelectedChild.MealDays * GradeRules.MealFeePerDay;
+                    var totalBeforeDiscount = baseFee + mealFee;
+                    var discountAmount = Math.Round(totalBeforeDiscount * SelectedChild.DiscountRate, 0);
+                    var finalAmount = totalBeforeDiscount - discountAmount;
+                }
+                <MudList T="string" Dense="true">
+                    <MudListItem>Học phí cơ bản (@SelectedChild.Grade.ToVietnamese()): <strong>@baseFee.ToString("N0") đ</strong></MudListItem>
+                    <MudListItem>Tiền ăn (@SelectedChild.MealDays ngày × @GradeRules.MealFeePerDay.ToString("N0") đ): <strong>@mealFee.ToString("N0") đ</strong></MudListItem>
+                    <MudListItem>Giảm trừ (@((SelectedChild.DiscountRate * 100).ToString("0"))%): <strong>-@discountAmount.ToString("N0") đ</strong></MudListItem>
+                    <MudDivider Class="my-2" />
+                    <MudListItem>
+                        <MudText Typo="Typo.subtitle1" Color="Color.Primary">
+                            Tổng cần thanh toán: <strong>@finalAmount.ToString("N0") đ</strong>
+                        </MudText>
+                    </MudListItem>
+                </MudList>
+            </MudPaper>
+        </MudItem>
+
+        <MudItem xs="12" md="7">
+            <MudPaper Elevation="2" Class="pa-4">
+                <MudText Typo="Typo.h6" GutterBottom="true">Lịch sử sức khỏe 7 ngày gần nhất</MudText>
+                <MudTable Items="@SelectedChild.RecentHealthHistory" Hover="true" Striped="true" Dense="true">
+                    <HeaderContent>
+                        <MudTh>Ngày</MudTh>
+                        <MudTh>Thân nhiệt</MudTh>
+                        <MudTh>Cân nặng</MudTh>
+                        <MudTh>Trạng thái</MudTh>
+                        <MudTh>Ghi chú giáo viên</MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd DataLabel="Ngày">@context.CheckDate.ToString("dd/MM/yyyy")</MudTd>
+                        <MudTd DataLabel="Thân nhiệt">@context.Temperature.ToString("0.0") °C</MudTd>
+                        <MudTd DataLabel="Cân nặng">@context.WeightKg.ToString("0.0") kg</MudTd>
+                        <MudTd DataLabel="Trạng thái">
+                            <MudChip T="string" Size="Size.Small" Color="@GetHealthColor(context.Status)">
+                                @GetHealthText(context.Status)
+                            </MudChip>
+                        </MudTd>
+                        <MudTd DataLabel="Ghi chú giáo viên">@context.Notes</MudTd>
+                    </RowTemplate>
+                </MudTable>
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+}
+
+@code {
+    private sealed record HealthHistoryRow(DateOnly CheckDate, decimal Temperature, decimal WeightKg, HealthStatus Status, string Notes);
+
+    private sealed class ParentChildSummary
+    {
+        public string Id { get; init; } = string.Empty;
+        public string FullName { get; init; } = string.Empty;
+        public DateOnly DateOfBirth { get; init; }
+        public string ClassName { get; init; } = string.Empty;
+        public Grade Grade { get; init; }
+        public List<string> Allergies { get; init; } = [];
+        public int MealDays { get; init; }
+        public decimal DiscountRate { get; init; }
+        public List<HealthHistoryRow> RecentHealthHistory { get; init; } = [];
+    }
+
+    private readonly List<ParentChildSummary> _children = [];
+    private string _selectedChildId = "HS001";
+
+    private ParentChildSummary? SelectedChild => _children.FirstOrDefault(c => c.Id == _selectedChildId);
+
+    /// <summary>
+    /// Khởi tạo dữ liệu mẫu về con, lịch sử sức khỏe 7 ngày và học phí cho phụ huynh tra cứu.
+    /// </summary>
+    protected override void OnInitialized()
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        _children.AddRange(
+        [
+            new ParentChildSummary
+            {
+                Id = "HS001",
+                FullName = "Trần Minh Anh",
+                DateOfBirth = today.AddYears(-3),
+                ClassName = "Mầm 1",
+                Grade = Grade.Mam,
+                Allergies = ["đậu phộng"],
+                MealDays = 22,
+                DiscountRate = 0.20m,
+                RecentHealthHistory =
+                [
+                    new(today, 36.6m, 15.2m, HealthStatus.Normal, "Ăn hết suất, ngủ ngon"),
+                    new(today.AddDays(-1), 36.5m, 15.2m, HealthStatus.Normal, "Bình thường"),
+                    new(today.AddDays(-2), 36.8m, 15.1m, HealthStatus.Normal, "Vui vẻ, tham gia hoạt động tốt")
+                ]
+            },
+            new ParentChildSummary
+            {
+                Id = "HS004",
+                FullName = "Trần Gia Huy",
+                DateOfBirth = today.AddYears(-5),
+                ClassName = "Lá 1",
+                Grade = Grade.La,
+                Allergies = [],
+                MealDays = 21,
+                DiscountRate = 0.20m,
+                RecentHealthHistory =
+                [
+                    new(today, 36.7m, 19.4m, HealthStatus.Normal, "Bình thường"),
+                    new(today.AddDays(-1), 37.6m, 19.3m, HealthStatus.Fever, "Ấm người buổi chiều, đã báo gia đình")
+                ]
+            }
+        ]);
+    }
+
+    private static string GetHealthText(HealthStatus status) => status switch
+    {
+        HealthStatus.Fever => "Sốt",
+        HealthStatus.NeedPickup => "Sốt cao — cần đón",
+        _ => "Bình thường"
+    };
+
+    private static Color GetHealthColor(HealthStatus status) => status switch
+    {
+        HealthStatus.Fever => Color.Warning,
+        HealthStatus.NeedPickup => Color.Error,
+        _ => Color.Success
+    };
+}

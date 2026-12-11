@@ -1,4 +1,11 @@
-﻿@inherits LayoutComponentBase
+﻿@*
+Mã sinh viên: 202418922
+Họ tên: Phạm Nam Kha
+*@
+@inherits LayoutComponentBase
+@implements IDisposable
+@inject RoleState RoleState
+@inject NavigationManager Navigation
 
 <MudThemeProvider />
 <MudPopoverProvider />
@@ -7,9 +14,79 @@
 
 <MudLayout>
     <MudAppBar Elevation="1">
-        <MudText Typo="Typo.h6">Quản lý nhà trẻ</MudText>
+        <MudIconButton Icon="@Icons.Material.Filled.Menu"
+                       Color="Color.Inherit"
+                       Edge="Edge.Start"
+                       OnClick="@ToggleDrawer" />
+        <MudText Typo="Typo.h6" Class="ml-3">Hệ Thống Quản Lý Nhà Trẻ / Mẫu Giáo</MudText>
+        <MudSpacer />
+        <MudChip T="string" Color="Color.Secondary" Variant="Variant.Filled" Icon="@Icons.Material.Filled.Person">
+            @RoleState.GetRoleDisplayName()
+        </MudChip>
+        @if (RoleState.CurrentRole != UserRole.None)
+        {
+            <MudButton Variant="Variant.Outlined"
+                       Color="Color.Inherit"
+                       Size="Size.Small"
+                       Class="ml-2"
+                       OnClick="@SwitchRole">
+                Đổi vai trò
+            </MudButton>
+        }
     </MudAppBar>
-    <MudMainContent Class="pa-4">
-        @Body
+
+    <MudDrawer @bind-Open="_drawerOpen" ClipMode="DrawerClipMode.Always" Elevation="2">
+        <NavMenu />
+    </MudDrawer>
+
+    <MudMainContent>
+        <MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="my-4 pt-4">
+            @Body
+        </MudContainer>
     </MudMainContent>
 </MudLayout>
+
+@code {
+    private bool _drawerOpen = true;
+
+    /// <summary>
+    /// Đăng ký lắng nghe sự kiện thay đổi vai trò khi khởi tạo bố cục chính.
+    /// </summary>
+    protected override void OnInitialized()
+    {
+        RoleState.OnRoleChanged += HandleRoleChanged;
+    }
+
+    /// <summary>
+    /// Đóng hoặc mở thanh điều hướng bên trái.
+    /// </summary>
+    private void ToggleDrawer()
+    {
+        _drawerOpen = !_drawerOpen;
+    }
+
+    /// <summary>
+    /// Đặt lại vai trò và quay về trang chọn vai trò ban đầu.
+    /// </summary>
+    private void SwitchRole()
+    {
+        RoleState.SetRole(UserRole.None);
+        Navigation.NavigateTo("/");
+    }
+
+    /// <summary>
+    /// Cập nhật giao diện thanh tiêu đề khi vai trò thay đổi.
+    /// </summary>
+    private void HandleRoleChanged()
+    {
+        InvokeAsync(StateHasChanged);
+    }
+
+    /// <summary>
+    /// Hủy đăng ký sự kiện khi component bị hủy.
+    /// </summary>
+    public void Dispose()
+    {
+        RoleState.OnRoleChanged -= HandleRoleChanged;
+    }
+}

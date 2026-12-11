@@ -1,19 +1,83 @@
-﻿<div class="top-row ps-3 navbar navbar-dark">
-    <div class="container-fluid">
-        <a class="navbar-brand" href="">Kindergarten.Web</a>
-    </div>
-</div>
+﻿@*
+Mã sinh viên: 202418922
+Họ tên: Phạm Nam Kha
+*@
+@implements IDisposable
+@inject RoleState RoleState
 
-<input type="checkbox" title="Navigation menu" class="navbar-toggler" />
+<MudNavMenu>
+    <MudNavLink Href="/" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.SwapHoriz">
+        Chọn vai trò
+    </MudNavLink>
 
-<div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()">
-    <nav class="nav flex-column">
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Home
-            </NavLink>
-        </div>
+    @if (RoleState.CurrentRole != UserRole.None)
+    {
+        <MudNavLink Href="/dashboard" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Dashboard">
+            Trang chủ tổng quan
+        </MudNavLink>
+    }
 
-    </nav>
-</div>
+    @if (RoleState.CurrentRole == UserRole.Manager)
+    {
+        <MudNavLink Href="/children" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.ChildCare">
+            Hồ sơ trẻ &amp; Phụ huynh
+        </MudNavLink>
+        <MudNavLink Href="/classes" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Class">
+            Quản lý lớp học
+        </MudNavLink>
+    }
 
+    @if (RoleState.CurrentRole == UserRole.Teacher)
+    {
+        <MudNavLink Href="/health" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.HealthAndSafety">
+            Kiểm tra sức khỏe
+        </MudNavLink>
+    }
+
+    @if (RoleState.CurrentRole == UserRole.Nutritionist)
+    {
+        <MudNavLink Href="/menu" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.RestaurantMenu">
+            Thực đơn &amp; Dị ứng
+        </MudNavLink>
+    }
+
+    @if (RoleState.CurrentRole == UserRole.Accountant)
+    {
+        <MudNavLink Href="/tuition" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Payments">
+            Tính học phí tháng
+        </MudNavLink>
+    }
+
+    @if (RoleState.CurrentRole == UserRole.Parent)
+    {
+        <MudNavLink Href="/parent-portal" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.FamilyRestroom">
+            Thông tin của con
+        </MudNavLink>
+    }
+</MudNavMenu>
+
+@code {
+    /// <summary>
+    /// Đăng ký lắng nghe sự kiện thay đổi vai trò khi khởi tạo menu.
+    /// </summary>
+    protected override void OnInitialized()
+    {
+        RoleState.OnRoleChanged += HandleRoleChanged;
+    }
+
+    /// <summary>
+    /// Cập nhật lại giao diện menu khi người dùng đổi vai trò.
+    /// </summary>
+    private void HandleRoleChanged()
+    {
+        InvokeAsync(StateHasChanged);
+    }
+
+    /// <summary>
+    /// Hủy đăng ký sự kiện khi component bị hủy.
+    /// </summary>
+    public void Dispose()
+    {
+        RoleState.OnRoleChanged -= HandleRoleChanged;
+    }
+}
