@@ -7,26 +7,32 @@ Họ tên: Phạm Nam Kha
 @inject RoleState RoleState
 @inject NavigationManager Navigation
 
-<MudThemeProvider />
+<MudThemeProvider Theme="AppTheme.Default" />
 <MudPopoverProvider />
 <MudDialogProvider />
 <MudSnackbarProvider />
 
 <MudLayout>
-    <MudAppBar Elevation="1">
-        <MudIconButton Icon="@Icons.Material.Filled.Menu"
-                       Color="Color.Inherit"
-                       Edge="Edge.Start"
-                       OnClick="@ToggleDrawer" />
-        <MudText Typo="Typo.h6" Class="ml-3">Hệ Thống Quản Lý Nhà Trẻ / Mẫu Giáo</MudText>
-        <MudSpacer />
-        <MudChip T="string" Color="Color.Secondary" Variant="Variant.Filled" Icon="@Icons.Material.Filled.Person">
-            @RoleState.GetRoleDisplayName()
-        </MudChip>
+    <MudAppBar Elevation="0" Class="app-bar">
         @if (RoleState.CurrentRole != UserRole.None)
         {
+            <MudIconButton Icon="@Icons.Material.Filled.Menu"
+                           Color="Color.Inherit"
+                           Edge="Edge.Start"
+                           OnClick="@ToggleDrawer" />
+        }
+        <a href="/" class="app-brand">
+            <MudIcon Icon="@Icons.Material.Filled.ChildCare" />
+            <span>Quản lý nhà trẻ / mẫu giáo</span>
+        </a>
+        <MudSpacer />
+        @if (RoleState.CurrentRole != UserRole.None)
+        {
+            <MudChip T="string" Color="Color.Primary" Variant="Variant.Text" Icon="@Icons.Material.Filled.Person">
+                @RoleState.GetRoleDisplayName()
+            </MudChip>
             <MudButton Variant="Variant.Outlined"
-                       Color="Color.Inherit"
+                       Color="Color.Primary"
                        Size="Size.Small"
                        Class="ml-2"
                        OnClick="@SwitchRole">
@@ -35,9 +41,12 @@ Họ tên: Phạm Nam Kha
         }
     </MudAppBar>
 
-    <MudDrawer @bind-Open="_drawerOpen" ClipMode="DrawerClipMode.Always" Elevation="2">
-        <NavMenu />
-    </MudDrawer>
+    @if (RoleState.CurrentRole != UserRole.None)
+    {
+        <MudDrawer @bind-Open="_drawerOpen" ClipMode="DrawerClipMode.Always" Elevation="0" Class="app-drawer">
+            <NavMenu />
+        </MudDrawer>
+    }
 
     <MudMainContent>
         <MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="my-4 pt-4">
