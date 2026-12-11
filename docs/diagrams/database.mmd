@@ -1,0 +1,54 @@
+erDiagram
+    Parents ||--o{ Children : "có con"
+    Classes |o--o{ Children : "gồm"
+    Children ||--o{ ChildAllergies : "dị ứng"
+    Children ||--o{ HealthChecks : "được kiểm tra"
+    Menus ||--o{ Dishes : "gồm"
+    Dishes ||--o{ DishAllergens : "chứa"
+    Parents {
+        TEXT Id PK
+        TEXT FullName
+        TEXT Phone
+        TEXT Address
+    }
+    Classes {
+        TEXT Id PK
+        TEXT Name
+        TEXT Grade
+        TEXT TeacherName
+    }
+    Children {
+        TEXT Id PK
+        TEXT FullName
+        TEXT DateOfBirth
+        TEXT Gender
+        INTEGER IsPolicyBeneficiary
+        TEXT ParentId FK
+        TEXT ClassId FK "rỗng nếu chưa có lớp"
+    }
+    ChildAllergies {
+        TEXT ChildId PK, FK
+        TEXT Allergen PK
+    }
+    HealthChecks {
+        TEXT ChildId PK, FK
+        TEXT Date PK
+        REAL Temperature
+        REAL Weight
+        TEXT Note
+    }
+    Menus {
+        TEXT Date PK
+    }
+    Dishes {
+        TEXT MenuDate PK, FK
+        TEXT Meal PK
+        TEXT Name PK
+        REAL Calories
+    }
+    DishAllergens {
+        TEXT MenuDate PK, FK
+        TEXT Meal PK, FK
+        TEXT DishName PK, FK
+        TEXT Allergen PK
+    }

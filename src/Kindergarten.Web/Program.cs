@@ -19,10 +19,10 @@ builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 builder.Services.AddMudServices();
 
-// Kho dữ liệu: đường dẫn trong appsettings.json tính từ thư mục project Web
+// Database SQLite: đường dẫn trong appsettings.json tính từ thư mục project Web
 var dataFile = Path.Combine(builder.Environment.ContentRootPath,
     builder.Configuration["DataFile"] ?? throw new InvalidOperationException("Thiếu cấu hình DataFile trong appsettings.json."));
-builder.Services.AddSingleton<IKindergartenRepository>(_ => new JsonKindergartenRepository(dataFile));
+builder.Services.AddSingleton<IKindergartenRepository>(_ => new SqliteKindergartenRepository(dataFile));
 
 // Nghiệp vụ. Muốn thêm luật giảm học phí thì chỉ cần đăng ký thêm một IDiscountRule
 builder.Services.AddSingleton<HealthMonitor>();
