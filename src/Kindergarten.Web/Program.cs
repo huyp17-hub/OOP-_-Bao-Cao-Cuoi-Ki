@@ -9,6 +9,7 @@ using Kindergarten.Domain.Entities;
 using Kindergarten.Domain.Tuition;
 using Kindergarten.Infrastructure.Persistence;
 using Kindergarten.Web.Components;
+using Kindergarten.Web.Services;
 using MudBlazor.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -36,6 +37,9 @@ builder.Services.AddSingleton<HealthService>();
 builder.Services.AddSingleton<MenuService>();
 builder.Services.AddSingleton<TuitionService>();
 builder.Services.AddSingleton<DashboardService>();
+
+// Vai trò đang chọn, mỗi phiên người dùng một vai trò riêng
+builder.Services.AddScoped<RoleState>();
 
 var app = builder.Build();
 
