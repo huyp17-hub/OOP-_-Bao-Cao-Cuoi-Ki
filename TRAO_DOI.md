@@ -72,10 +72,11 @@ Dùng `DashboardService`, `HealthService`, `EnrollmentService`.
 
 - [x] Repository JSON, 6 service, đăng ký DI (11/12)
 - [x] Merge nhánh của Kha, đăng ký `RoleState` trong `Program.cs` (11/12)
-- [ ] Trang Lớp học `Classes.razor` (12/12)
-- [ ] Trang Học phí `Tuition.razor` (12/12)
-- [ ] Bổ sung nội dung `docs/analysis.md` (file đang rỗng)
-- [ ] Xem và merge Pull Request của Kha
+- [x] Trang Lớp học `Classes.razor` (13/12, a1f216e)
+- [x] Trang Học phí `Tuition.razor` (13/12, 4f3d837)
+- [x] Bổ sung nội dung `docs/analysis.md` và `usecase.puml` (13/12, 2290313)
+- [x] Chuyển lưu trữ sang database SQLite, theme chung cho giao diện (11/12, 024f893, 0468624)
+- [ ] Xem và merge Pull Request của Kha (13/12: chưa thấy nhánh `feature/noi-service` trên GitHub)
 
 Để tránh xung đột, Kha không sửa `Classes.razor`, `Tuition.razor`, `Program.cs` và các tầng Domain, Application, Infrastructure. Cần đổi gì ở đó thì ghi vào mục 3.
 
