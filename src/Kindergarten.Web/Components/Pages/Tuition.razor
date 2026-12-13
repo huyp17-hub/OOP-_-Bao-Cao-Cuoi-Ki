@@ -22,19 +22,23 @@ Họ tên:       Phạm Quốc Huy
 
 <MudPaper Elevation="1" Class="pa-4 mb-4">
     <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
-        <MudSelect T="int" Label="Tháng" Value="_month" ValueChanged="OnMonthChanged" Variant="Variant.Outlined" Style="width: 140px">
-            @for (var m = 1; m <= 12; m++)
-            {
-                var month = m;
-                <MudSelectItem Value="@month">Tháng @month</MudSelectItem>
-            }
-        </MudSelect>
-        <MudSelect T="int" Label="Năm" Value="_year" ValueChanged="OnYearChanged" Variant="Variant.Outlined" Style="width: 140px">
-            @foreach (var year in _years)
-            {
-                <MudSelectItem Value="@year">@year</MudSelectItem>
-            }
-        </MudSelect>
+        <div style="width: 150px">
+            <MudSelect T="int" Label="Tháng" Value="_month" ValueChanged="OnMonthChanged" Variant="Variant.Outlined">
+                @for (var m = 1; m <= 12; m++)
+                {
+                    var month = m;
+                    <MudSelectItem Value="@month">Tháng @month</MudSelectItem>
+                }
+            </MudSelect>
+        </div>
+        <div style="width: 150px">
+            <MudSelect T="int" Label="Năm" Value="_year" ValueChanged="OnYearChanged" Variant="Variant.Outlined">
+                @foreach (var year in _years)
+                {
+                    <MudSelectItem Value="@year">@year</MudSelectItem>
+                }
+            </MudSelect>
+        </div>
         <MudSpacer />
         <MudText Typo="Typo.h6">Tổng thu: <span class="mud-primary-text">@Money(_rows.Sum(r => r.Breakdown?.Total ?? 0))</span></MudText>
     </MudStack>
