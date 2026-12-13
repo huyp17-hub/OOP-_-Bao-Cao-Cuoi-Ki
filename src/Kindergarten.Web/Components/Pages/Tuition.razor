@@ -1,10 +1,186 @@
 ﻿@*
-Mã sinh viên: 202418922
-Họ tên: Phạm Nam Kha
+Mã sinh viên: 202418915
+Họ tên:       Phạm Quốc Huy
 *@
 @page "/tuition"
+@using System.Globalization
+@using Kindergarten.Application.Services
+@using Kindergarten.Domain.Entities
+@using Kindergarten.Domain.Enums
+@using Kindergarten.Domain.Exceptions
+@using Kindergarten.Domain.Tuition
+@inject ChildService ChildService
+@inject EnrollmentService EnrollmentService
+@inject TuitionService TuitionService
 
-<PageTitle>Tính học phí tháng</PageTitle>
+<PageTitle>Học phí</PageTitle>
 
-<MudText Typo="Typo.h4" GutterBottom="true">Tính học phí hằng tháng (UC08)</MudText>
-<MudAlert Severity="Severity.Info">Khung trang Học phí đã sẵn sàng. Đang chờ dữ liệu từ TuitionService.</MudAlert>
+<MudText Typo="Typo.h4">Học phí tháng</MudText>
+<MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-4">
+    Học phí = học phí cơ bản theo khối + 35.000 đ × số ngày đi học. Giảm trừ chỉ tính trên học phí cơ bản, tối đa 70% (BR07–BR09).
+</MudText>
+
+<MudPaper Elevation="1" Class="pa-4 mb-4">
+    <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
+        <MudSelect T="int" Label="Tháng" Value="_month" ValueChanged="OnMonthChanged" Variant="Variant.Outlined" Style="width: 140px">
+            @for (var m = 1; m <= 12; m++)
+            {
+                var month = m;
+                <MudSelectItem Value="@month">Tháng @month</MudSelectItem>
+            }
+        </MudSelect>
+        <MudSelect T="int" Label="Năm" Value="_year" ValueChanged="OnYearChanged" Variant="Variant.Outlined" Style="width: 140px">
+            @foreach (var year in _years)
+            {
+                <MudSelectItem Value="@year">@year</MudSelectItem>
+            }
+        </MudSelect>
+        <MudSpacer />
+        <MudText Typo="Typo.h6">Tổng thu: <span class="mud-primary-text">@Money(_rows.Sum(r => r.Breakdown?.Total ?? 0))</span></MudText>
+    </MudStack>
+</MudPaper>
+
+<MudPaper Elevation="1" Class="pa-4">
+    <MudTable Items="_rows" Dense="true" Hover="true" OnRowClick="@((TableRowClickEventArgs<TuitionRow> e) => ShowDetail(e.Item))"
+              RowStyleFunc="@((row, _) => row.Breakdown is null ? "" : "cursor: pointer")">
+        <HeaderContent>
+            <MudTh>Mã</MudTh>
+            <MudTh>Họ tên</MudTh>
+            <MudTh>Lớp</MudTh>
+            <MudTh Style="text-align: right">Ngày đi học</MudTh>
+            <MudTh Style="text-align: right">Học phí cơ bản</MudTh>
+            <MudTh Style="text-align: right">Tiền ăn</MudTh>
+            <MudTh>Giảm trừ</MudTh>
+            <MudTh Style="text-align: right">Tổng tiền</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd>@context.Child.Id</MudTd>
+            <MudTd>@context.Child.FullName</MudTd>
+            <MudTd>@context.ClassText</MudTd>
+            <MudTd Style="text-align: right">@context.DaysAttended</MudTd>
+            @if (context.Breakdown is { } b)
+            {
+                <MudTd Style="text-align: right">@Money(b.BaseFee)</MudTd>
+                <MudTd Style="text-align: right">@Money(b.MealFee)</MudTd>
+                <MudTd>
+                    @if (b.Discounts.Count == 0)
+                    {
+                        <MudText Typo="Typo.body2" Color="Color.Secondary">Không</MudText>
+                    }
+                    @foreach (var line in b.Discounts)
+                    {
+                        <MudChip T="string" Size="Size.Small" Color="Color.Success" Variant="Variant.Text">@line.Name @Percent(line.Rate)</MudChip>
+                    }
+                </MudTd>
+                <MudTd Style="text-align: right"><b>@Money(b.Total)</b></MudTd>
+            }
+            else
+            {
+                <MudTd colspan="4"><MudText Typo="Typo.body2" Color="Color.Error">@context.Error</MudText></MudTd>
+            }
+        </RowTemplate>
+        <FooterContent>
+            <MudTd colspan="4"><b>Tổng cộng (@_rows.Count(r => r.Breakdown is not null) trẻ)</b></MudTd>
+            <MudTd Style="text-align: right"><b>@Money(_rows.Sum(r => r.Breakdown?.BaseFee ?? 0))</b></MudTd>
+            <MudTd Style="text-align: right"><b>@Money(_rows.Sum(r => r.Breakdown?.MealFee ?? 0))</b></MudTd>
+            <MudTd><b>−@Money(_rows.Sum(r => r.Breakdown?.DiscountAmount ?? 0))</b></MudTd>
+            <MudTd Style="text-align: right"><b>@Money(_rows.Sum(r => r.Breakdown?.Total ?? 0))</b></MudTd>
+        </FooterContent>
+    </MudTable>
+    <MudText Typo="Typo.caption" Color="Color.Secondary">Bấm vào một dòng để xem chi tiết.</MudText>
+</MudPaper>
+
+@* Dialog chi tiết học phí của một trẻ *@
+<MudDialog @bind-Visible="_detailOpen" Options="_dialogOptions">
+    <TitleContent>
+        <MudText Typo="Typo.h6">Chi tiết học phí tháng @_month/@_year</MudText>
+    </TitleContent>
+    <DialogContent>
+        @if (_detail is { Breakdown: { } d } row)
+        {
+            <MudText Class="mb-2"><b>@row.Child.FullName</b> (@row.Child.Id) · @row.ClassText</MudText>
+            <MudSimpleTable Dense="true" Bordered="true">
+                <tbody>
+                    <tr><td>Học phí cơ bản</td><td style="text-align: right">@Money(d.BaseFee)</td></tr>
+                    @foreach (var line in d.Discounts)
+                    {
+                        <tr><td>&nbsp;&nbsp;Giảm: @line.Name (@Percent(line.Rate))</td><td style="text-align: right">−@Money(line.Amount)</td></tr>
+                    }
+                    @if (d.Discounts.Sum(l => l.Rate) > d.TotalRate)
+                    {
+                        <tr><td colspan="2"><MudText Typo="Typo.caption" Color="Color.Warning">Tổng giảm vượt 70% nên chỉ tính 70%.</MudText></td></tr>
+                    }
+                    <tr><td>Tổng giảm (@Percent(d.TotalRate))</td><td style="text-align: right">−@Money(d.DiscountAmount)</td></tr>
+                    <tr><td>Tiền ăn (@row.DaysAttended ngày × 35.000 đ)</td><td style="text-align: right">@Money(d.MealFee)</td></tr>
+                    <tr><td><b>Phải nộp</b></td><td style="text-align: right"><b>@Money(d.Total)</b></td></tr>
+                </tbody>
+            </MudSimpleTable>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton Color="Color.Primary" OnClick="() => _detailOpen = false">Đóng</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private static readonly CultureInfo Vi = CultureInfo.GetCultureInfo("vi-VN");
+    private readonly DialogOptions _dialogOptions = new() { MaxWidth = MaxWidth.Small, FullWidth = true };
+
+    private int _month = DateTime.Today.Month;
+    private int _year = DateTime.Today.Year;
+    private readonly int[] _years = [.. Enumerable.Range(DateTime.Today.Year - 2, 4)];
+    private List<TuitionRow> _rows = [];
+
+    private bool _detailOpen;
+    private TuitionRow? _detail;
+
+    /// <summary>Một dòng trong bảng: trẻ, số ngày đi học và kết quả tính (hoặc lỗi).</summary>
+    private sealed record TuitionRow(ChildProfile Child, string ClassText, int DaysAttended, TuitionBreakdown? Breakdown, string? Error);
+
+    /// <summary>Tính học phí tháng hiện tại khi mở trang.</summary>
+    protected override void OnInitialized() => Calculate();
+
+    private void OnMonthChanged(int month)
+    {
+        _month = month;
+        Calculate();
+    }
+
+    private void OnYearChanged(int year)
+    {
+        _year = year;
+        Calculate();
+    }
+
+    /// <summary>Gọi TuitionService cho từng trẻ, trẻ nào không tính được thì ghi lỗi vào dòng đó.</summary>
+    private void Calculate()
+    {
+        var classNames = EnrollmentService.GetClasses().ToDictionary(c => c.Id, c => $"{c.Name} ({c.Grade.ToVietnamese()})");
+        _rows = [];
+        foreach (var child in ChildService.GetChildren())
+        {
+            var classText = child.ClassId is not null && classNames.TryGetValue(child.ClassId, out var name) ? name : "Chưa xếp lớp";
+            var days = TuitionService.CountDaysAttended(child.Id, _year, _month);
+            try
+            {
+                _rows.Add(new TuitionRow(child, classText, days, TuitionService.Calculate(child.Id, _year, _month), null));
+            }
+            catch (DomainException ex)
+            {
+                _rows.Add(new TuitionRow(child, classText, days, null, ex.Message));
+            }
+        }
+    }
+
+    private void ShowDetail(TuitionRow? row)
+    {
+        if (row?.Breakdown is null)
+            return;
+        _detail = row;
+        _detailOpen = true;
+    }
+
+    private static string Money(decimal value) => value.ToString("N0", Vi) + " đ";
+
+    private static string Percent(decimal rate) => (rate * 100).ToString("0.#", Vi) + "%";
+}
