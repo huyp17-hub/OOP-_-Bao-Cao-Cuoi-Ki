@@ -1,0 +1,35 @@
+@startuml usecase
+' Sơ đồ use case – Hệ thống quản lý nhà trẻ/mẫu giáo
+left to right direction
+skinparam packageStyle rectangle
+
+actor "Quản lý" as QL
+actor "Giáo viên" as GV
+actor "Nhân viên dinh dưỡng" as DD
+actor "Kế toán" as KT
+actor "Phụ huynh" as PH
+
+rectangle "Hệ thống quản lý nhà trẻ" {
+  usecase "UC01 Quản lý hồ sơ trẻ" as UC01
+  usecase "UC02 Quản lý phụ huynh" as UC02
+  usecase "UC03 Xếp lớp" as UC03
+  usecase "UC04 Kiểm tra sức khỏe hằng ngày" as UC04
+  usecase "UC05 Cảnh báo sốt" as UC05
+  usecase "UC06 Lập thực đơn" as UC06
+  usecase "UC07 Kiểm tra dị ứng" as UC07
+  usecase "UC08 Tính học phí" as UC08
+  usecase "UC09 Xem thông tin con" as UC09
+}
+
+QL --> UC01
+QL --> UC02
+QL --> UC03
+GV --> UC04
+DD --> UC06
+DD --> UC07
+KT --> UC08
+PH --> UC09
+
+UC04 <.. UC05 : <<extend>>
+UC06 <.. UC07 : <<extend>>
+@enduml
