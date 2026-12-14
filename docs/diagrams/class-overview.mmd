@@ -1,0 +1,60 @@
+classDiagram
+    direction LR
+
+    namespace Web {
+        class Pages["Trang .razor"]
+        class RoleState
+    }
+    namespace Application {
+        class ChildService
+        class EnrollmentService
+        class HealthService
+        class MenuService
+        class TuitionService
+        class DashboardService
+        class IKindergartenRepository {
+            <<interface>>
+        }
+    }
+    namespace Infrastructure {
+        class InMemoryKindergartenRepository
+        class SqliteKindergartenRepository
+        class JsonKindergartenRepository
+        class SeedData
+    }
+    namespace Domain {
+        class ChildProfile
+        class Parent
+        class KindergartenClass
+        class HealthMonitor
+        class NutritionMenu
+        class TuitionFeeCalculator
+        class IDiscountRule {
+            <<interface>>
+        }
+    }
+
+    Pages ..> ChildService
+    Pages ..> EnrollmentService
+    Pages ..> HealthService
+    Pages ..> MenuService
+    Pages ..> TuitionService
+    Pages ..> DashboardService
+    Pages ..> RoleState
+    ChildService ..> IKindergartenRepository
+    EnrollmentService ..> IKindergartenRepository
+    HealthService ..> IKindergartenRepository
+    HealthService ..> HealthMonitor
+    MenuService ..> IKindergartenRepository
+    TuitionService ..> IKindergartenRepository
+    TuitionService ..> TuitionFeeCalculator
+    DashboardService ..> HealthService
+    IKindergartenRepository <|.. InMemoryKindergartenRepository
+    InMemoryKindergartenRepository <|-- SqliteKindergartenRepository
+    InMemoryKindergartenRepository <|-- JsonKindergartenRepository
+    InMemoryKindergartenRepository ..> SeedData
+    EnrollmentService ..> KindergartenClass
+    ChildService ..> ChildProfile
+    ChildService ..> Parent
+    MenuService ..> NutritionMenu
+    TuitionFeeCalculator o-- IDiscountRule

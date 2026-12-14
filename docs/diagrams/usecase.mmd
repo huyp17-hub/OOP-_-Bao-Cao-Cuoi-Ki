@@ -1,0 +1,30 @@
+%% Bản Mermaid của usecase.puml, dùng để xuất usecase.png
+flowchart LR
+    QL["👤 Quản lý"]
+    GV["👤 Giáo viên"]
+    DD["👤 Nhân viên dinh dưỡng"]
+    KT["👤 Kế toán"]
+    PH["👤 Phụ huynh"]
+
+    subgraph HT["Hệ thống quản lý nhà trẻ"]
+        UC01(["UC01 Quản lý hồ sơ trẻ"])
+        UC02(["UC02 Quản lý phụ huynh"])
+        UC03(["UC03 Xếp lớp"])
+        UC04(["UC04 Kiểm tra sức khỏe hằng ngày"])
+        UC05(["UC05 Cảnh báo sốt"])
+        UC06(["UC06 Lập thực đơn"])
+        UC07(["UC07 Kiểm tra dị ứng"])
+        UC08(["UC08 Tính học phí"])
+        UC09(["UC09 Xem thông tin con"])
+    end
+
+    QL --- UC01
+    QL --- UC02
+    QL --- UC03
+    GV --- UC04
+    DD --- UC06
+    DD --- UC07
+    KT --- UC08
+    PH --- UC09
+    UC05 -. "«extend»" .-> UC04
+    UC07 -. "«extend»" .-> UC06

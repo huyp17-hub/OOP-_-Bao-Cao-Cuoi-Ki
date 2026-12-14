@@ -1,0 +1,29 @@
+sequenceDiagram
+    autonumber
+    actor KT as Kế toán
+    participant UI as Tuition.razor
+    participant TS as TuitionService
+    participant Repo as IKindergartenRepository
+    participant Calc as TuitionFeeCalculator
+    participant R1 as SiblingDiscountRule
+    participant R2 as PolicyDiscountRule
+
+    KT->>UI: Chọn tháng, năm
+    UI->>TS: Calculate(childId, năm, tháng)
+    TS->>Repo: FindChild(childId)
+    Repo-->>TS: child
+    TS->>TS: CountDaysAttended (số phiếu sức khỏe trong tháng)
+    TS->>TS: khối theo tuổi, thứ tự con (Parent.GetSiblingOrder)
+    TS->>Calc: Calculate(TuitionContext)
+    Calc->>Calc: BaseFee = GradeRules.GetBaseTuition(khối)
+    Calc->>Calc: MealFee = 35.000 × số ngày [BR07]
+    loop Mỗi IDiscountRule (Strategy)
+        Calc->>R1: GetRate(context)
+        R1-->>Calc: 0,10 nếu con thứ 2 trở đi [BR08]
+        Calc->>R2: GetRate(context)
+        R2-->>Calc: 0,50 nếu diện chính sách [BR09]
+    end
+    Calc->>Calc: tổng tỷ lệ tối đa 0,70, chỉ giảm trên BaseFee [BR09]
+    Calc-->>TS: TuitionBreakdown
+    TS-->>UI: TuitionBreakdown
+    UI-->>KT: Bảng chi tiết và tổng tiền

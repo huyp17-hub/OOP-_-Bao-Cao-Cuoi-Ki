@@ -1,0 +1,139 @@
+classDiagram
+    direction TB
+
+    class Person {
+        <<abstract>>
+        +string Id
+        +string FullName
+        +GetInfo()* string
+        +ToString() string
+    }
+    class Parent {
+        +string Phone
+        +string Address
+        +IReadOnlyList~ChildProfile~ Children
+        ~AddChild(ChildProfile)
+        +GetSiblingOrder(ChildProfile) int
+        +GetInfo() string
+    }
+    class ChildProfile {
+        +DateOnly DateOfBirth
+        +Gender Gender
+        +Parent Parent
+        +bool IsPolicyBeneficiary
+        +IReadOnlyCollection~string~ Allergies
+        +string? ClassId
+        +AddAllergy(string)
+        +RemoveAllergy(string)
+        +AgeInMonthsAt(DateOnly) int
+        +int AgeInMonths
+        +GetInfo() string
+    }
+    class KindergartenClass {
+        +string Id
+        +string Name
+        +Grade Grade
+        +string TeacherName
+        +int Capacity
+        +bool IsFull
+        +Enroll(ChildProfile, DateOnly)
+        +Remove(ChildProfile)
+    }
+    class GradeRules {
+        <<static>>
+        +decimal MealFeePerDay
+        +GetGrade(int) Grade?
+        +GetCapacity(Grade) int
+        +GetBaseTuition(Grade) decimal
+    }
+    class DailyHealthCheck {
+        +string ChildId
+        +DateOnly Date
+        +double Temperature
+        +double Weight
+        +string? Note
+        +HealthStatus Status
+    }
+    class HealthMonitor {
+        <<Observer - Subject>>
+        +event FeverDetected
+        +Record(ChildProfile, DateOnly, double, double, string?) DailyHealthCheck
+    }
+    class FeverDetectedEventArgs {
+        +ChildProfile Child
+        +DailyHealthCheck Check
+        +HealthStatus Status
+    }
+    class NutritionMenu {
+        +DateOnly Date
+        +AddDish(MealType, Dish)
+        +RemoveDish(MealType, string)
+        +GetDishes(MealType) IReadOnlyList~Dish~
+        +FindAllergyWarnings(IEnumerable~ChildProfile~) IReadOnlyList~AllergyWarning~
+    }
+    class Dish {
+        +string Name
+        +double Calories
+        +IReadOnlyCollection~string~ Allergens
+        +ContainsAllergen(string) bool
+    }
+    class AllergyWarning {
+        <<record>>
+        +ChildProfile Child
+        +Dish Dish
+        +MealType Meal
+        +string Allergen
+    }
+    class IDiscountRule {
+        <<interface - Strategy>>
+        +string Name
+        +GetRate(TuitionContext) decimal
+    }
+    class SiblingDiscountRule {
+        +GetRate(TuitionContext) decimal
+    }
+    class PolicyDiscountRule {
+        +GetRate(TuitionContext) decimal
+    }
+    class TuitionFeeCalculator {
+        +Calculate(TuitionContext) TuitionBreakdown
+    }
+    class TuitionContext {
+        <<record>>
+        +ChildProfile Child
+        +Grade Grade
+        +int DaysAttended
+        +int SiblingOrder
+    }
+    class TuitionBreakdown {
+        <<record>>
+        +decimal BaseFee
+        +decimal MealFee
+        +IReadOnlyList~DiscountLine~ Discounts
+        +decimal TotalRate
+        +decimal DiscountAmount
+        +decimal Total
+    }
+    class DomainException {
+        +string RuleCode
+    }
+
+    Person <|-- Parent
+    Person <|-- ChildProfile
+    Parent "1" --> "0..*" ChildProfile : có con
+    KindergartenClass "1" o-- "0..*" ChildProfile : gồm
+    KindergartenClass ..> GradeRules : kiểm tra khối, sĩ số
+    HealthMonitor ..> DailyHealthCheck : tạo
+    HealthMonitor ..> FeverDetectedEventArgs : phát event
+    NutritionMenu "1" *-- "0..*" Dish
+    NutritionMenu ..> AllergyWarning : tạo
+    IDiscountRule <|.. SiblingDiscountRule
+    IDiscountRule <|.. PolicyDiscountRule
+    TuitionFeeCalculator "1" o-- "1..*" IDiscountRule
+    TuitionFeeCalculator ..> TuitionContext
+    TuitionFeeCalculator ..> TuitionBreakdown
+    DomainException <|-- InvalidAgeForClassException
+    DomainException <|-- ClassFullException
+    DomainException <|-- ChildAlreadyEnrolledException
+    DomainException <|-- InvalidHealthDataException
+    DomainException <|-- DuplicateDishException

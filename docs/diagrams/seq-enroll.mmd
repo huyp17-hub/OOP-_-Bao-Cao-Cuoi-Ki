@@ -1,0 +1,33 @@
+sequenceDiagram
+    autonumber
+    actor QL as Quản lý
+    participant UI as Classes.razor
+    participant ES as EnrollmentService
+    participant Repo as IKindergartenRepository
+    participant Cls as KindergartenClass
+    participant GR as GradeRules
+
+    QL->>UI: Chọn trẻ, chọn lớp, bấm "Xếp lớp"
+    UI->>ES: Enroll(childId, classId)
+    ES->>Repo: FindChild(childId)
+    Repo-->>ES: child
+    ES->>Repo: FindClass(classId)
+    Repo-->>ES: lớp
+    ES->>Cls: Enroll(child, hôm nay)
+    alt Trẻ đã có lớp
+        Cls-->>UI: ChildAlreadyEnrolledException [BR03]
+    else
+        Cls->>GR: GetGrade(tuổi theo tháng)
+        GR-->>Cls: khối của trẻ
+        alt Khác khối của lớp
+            Cls-->>UI: InvalidAgeForClassException [BR03]
+        else Lớp đã đủ sĩ số
+            Cls-->>UI: ClassFullException [BR02]
+        else Hợp lệ
+            Cls->>Cls: thêm trẻ, gán child.ClassId
+            ES->>Repo: Save()
+            ES-->>UI: xong
+            UI-->>QL: "Đã xếp trẻ vào lớp."
+        end
+    end
+    Note over UI,QL: Ngoại lệ được bắt ở trang và hiện bằng Snackbar

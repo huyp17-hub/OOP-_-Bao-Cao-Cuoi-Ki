@@ -1,0 +1,15 @@
+flowchart TB
+    Web["<b>Kindergarten.Web</b><br/>Blazor Server + MudBlazor<br/>Trang .razor, RoleState, Program.cs (DI)"]
+    App["<b>Kindergarten.Application</b><br/>6 service (Facade)<br/>IKindergartenRepository"]
+    Infra["<b>Kindergarten.Infrastructure</b><br/>SqliteKindergartenRepository, JsonKindergartenRepository<br/>DTO, dữ liệu mẫu"]
+    Domain["<b>Kindergarten.Domain</b><br/>Entity, quy tắc BR01–BR09<br/>Strategy (giảm học phí), Observer (cảnh báo sốt)"]
+    Tests["<b>Kindergarten.Tests</b><br/>xUnit"]
+
+    Web --> App
+    Web -->|"chỉ đăng ký DI"| Infra
+    App --> Domain
+    Infra -->|"cài đặt IKindergartenRepository"| App
+    Infra --> Domain
+    Tests --> Domain
+    Tests --> App
+    Tests --> Infra
