@@ -1,10 +1,276 @@
 ﻿@*
-Mã sinh viên: 202418922
-Họ tên: Phạm Nam Kha
+Mã sinh viên: 202418915
+Họ tên:       Phạm Quốc Huy
 *@
 @page "/classes"
+@using Kindergarten.Application.Services
+@using Kindergarten.Domain.Entities
+@using Kindergarten.Domain.Enums
+@using Kindergarten.Domain.Exceptions
+@using Kindergarten.Domain.Rules
+@inject EnrollmentService EnrollmentService
+@inject ISnackbar Snackbar
 
-<PageTitle>Quản lý lớp học</PageTitle>
+<PageTitle>Lớp học</PageTitle>
 
-<MudText Typo="Typo.h4" GutterBottom="true">Quản lý Lớp học & Xếp lớp (UC03)</MudText>
-<MudAlert Severity="Severity.Info">Khung trang Lớp học đã sẵn sàng. Đang chờ dữ liệu từ EnrollmentService.</MudAlert>
+<MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Class="mb-4" Wrap="Wrap.Wrap">
+    <div>
+        <MudText Typo="Typo.h4">Lớp học và xếp lớp</MudText>
+        <MudText Typo="Typo.body2" Color="Color.Secondary">
+            Trẻ được xếp vào lớp đúng khối tuổi và lớp còn chỗ (BR01–BR03).
+        </MudText>
+    </div>
+    <MudStack Row="true">
+        <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
+                   OnClick="OpenAddClass">Thêm lớp</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.PersonAdd"
+                   OnClick="OpenEnroll">Xếp trẻ vào lớp</MudButton>
+    </MudStack>
+</MudStack>
+
+@if (_unassigned.Count > 0)
+{
+    <MudAlert Severity="Severity.Info" Dense="true" Class="mb-4">
+        Có @_unassigned.Count trẻ chưa được xếp lớp.
+    </MudAlert>
+}
+
+<MudGrid Spacing="3" Class="mb-4">
+    @foreach (var kindergartenClass in _classes)
+    {
+        var selected = kindergartenClass.Id == _selectedClassId;
+        <MudItem xs="12" sm="6" md="3">
+            <MudPaper Elevation="@(selected ? 4 : 1)" Class="@($"pa-4 cursor-pointer {(selected ? "mud-border-primary border-2 border-solid" : "")}")"
+                      @onclick="() => SelectClass(kindergartenClass.Id)">
+                <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center">
+                    <MudText Typo="Typo.h6">@kindergartenClass.Name</MudText>
+                    <MudChip T="string" Size="Size.Small" Color="Color.Primary" Variant="Variant.Text">
+                        @kindergartenClass.Grade.ToVietnamese()
+                    </MudChip>
+                </MudStack>
+                <MudText Typo="Typo.body2" Color="Color.Secondary">GV: @kindergartenClass.TeacherName</MudText>
+                <MudText Typo="Typo.body2" Class="mt-2">
+                    Sĩ số: <b>@kindergartenClass.Children.Count / @kindergartenClass.Capacity</b>
+                    @if (kindergartenClass.IsFull)
+                    {
+                        <MudChip T="string" Size="Size.Small" Color="Color.Error" Class="ml-1">Đủ</MudChip>
+                    }
+                </MudText>
+                <MudProgressLinear Value="@(100.0 * kindergartenClass.Children.Count / kindergartenClass.Capacity)"
+                                   Color="@(kindergartenClass.IsFull ? Color.Error : Color.Primary)" Class="mt-1" />
+            </MudPaper>
+        </MudItem>
+    }
+</MudGrid>
+
+@if (SelectedClass is { } current)
+{
+    <MudPaper Elevation="1" Class="pa-4">
+        <MudText Typo="Typo.h6" Class="mb-2">Danh sách trẻ lớp @current.Name</MudText>
+        <MudTable Items="current.Children" Dense="true" Hover="true">
+            <NoRecordsContent>
+                <MudText>Lớp chưa có trẻ nào.</MudText>
+            </NoRecordsContent>
+            <HeaderContent>
+                <MudTh>Mã</MudTh>
+                <MudTh>Họ tên</MudTh>
+                <MudTh>Ngày sinh</MudTh>
+                <MudTh>Tuổi (tháng)</MudTh>
+                <MudTh>Dị ứng</MudTh>
+                <MudTh></MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd>@context.Id</MudTd>
+                <MudTd>@context.FullName</MudTd>
+                <MudTd>@context.DateOfBirth.ToString("dd/MM/yyyy")</MudTd>
+                <MudTd>@context.AgeInMonths</MudTd>
+                <MudTd>
+                    @foreach (var allergy in context.Allergies)
+                    {
+                        <MudChip T="string" Size="Size.Small" Color="Color.Warning">@allergy</MudChip>
+                    }
+                </MudTd>
+                <MudTd Style="text-align: right">
+                    <MudButton Size="Size.Small" Color="Color.Error" Variant="Variant.Text"
+                               StartIcon="@Icons.Material.Filled.PersonRemove"
+                               OnClick="() => Unenroll(context)">Gỡ khỏi lớp</MudButton>
+                </MudTd>
+            </RowTemplate>
+        </MudTable>
+    </MudPaper>
+}
+
+@* Dialog xếp trẻ vào lớp *@
+<MudDialog @bind-Visible="_enrollOpen" Options="_dialogOptions">
+    <TitleContent>
+        <MudText Typo="Typo.h6">Xếp trẻ vào lớp</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudSelect T="string" Label="Trẻ chưa có lớp" Value="_enrollChildId" ValueChanged="OnEnrollChildChanged"
+                   Variant="Variant.Outlined" Class="mb-3">
+            @foreach (var child in _unassigned)
+            {
+                <MudSelectItem Value="@child.Id">@child.Id - @child.FullName (@child.AgeInMonths tháng, @GradeText(child))</MudSelectItem>
+            }
+        </MudSelect>
+        <MudSwitch T="bool" Value="_showAllClasses" ValueChanged="OnShowAllChanged" Color="Color.Primary"
+                   Label="Hiện cả lớp không phù hợp" />
+        <MudSelect T="string" Label="Lớp" @bind-Value="_enrollClassId" Variant="Variant.Outlined"
+                   Disabled="@(_enrollChildId is null)">
+            @foreach (var kindergartenClass in _enrollClassOptions)
+            {
+                <MudSelectItem Value="@kindergartenClass.Id">
+                    @kindergartenClass.Name (@kindergartenClass.Grade.ToVietnamese(), @kindergartenClass.Children.Count/@kindergartenClass.Capacity)
+                </MudSelectItem>
+            }
+        </MudSelect>
+        @if (_enrollChildId is not null && _enrollClassOptions.Count == 0)
+        {
+            <MudText Typo="Typo.body2" Color="Color.Warning" Class="mt-2">Không có lớp phù hợp còn chỗ.</MudText>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => _enrollOpen = false">Hủy</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="Enroll"
+                   Disabled="@(_enrollChildId is null || _enrollClassId is null)">Xếp lớp</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@* Dialog thêm lớp *@
+<MudDialog @bind-Visible="_addOpen" Options="_dialogOptions">
+    <TitleContent>
+        <MudText Typo="Typo.h6">Thêm lớp</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudTextField @bind-Value="_newName" Label="Tên lớp" Variant="Variant.Outlined" Class="mb-3" />
+        <MudSelect T="Grade" @bind-Value="_newGrade" Label="Khối" Variant="Variant.Outlined" Class="mb-3">
+            @foreach (var grade in Enum.GetValues<Grade>())
+            {
+                <MudSelectItem Value="@grade">@grade.ToVietnamese() (tối đa @GradeRules.GetCapacity(grade) trẻ)</MudSelectItem>
+            }
+        </MudSelect>
+        <MudTextField @bind-Value="_newTeacher" Label="Giáo viên chủ nhiệm" Variant="Variant.Outlined" />
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => _addOpen = false">Hủy</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="AddClass">Lưu</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private readonly DialogOptions _dialogOptions = new() { MaxWidth = MaxWidth.Small, FullWidth = true };
+
+    private IReadOnlyList<KindergartenClass> _classes = [];
+    private IReadOnlyList<ChildProfile> _unassigned = [];
+    private string? _selectedClassId;
+
+    private bool _enrollOpen;
+    private string? _enrollChildId;
+    private string? _enrollClassId;
+    private bool _showAllClasses;
+    private IReadOnlyList<KindergartenClass> _enrollClassOptions = [];
+
+    private bool _addOpen;
+    private string _newName = "";
+    private Grade _newGrade = Grade.Mam;
+    private string _newTeacher = "";
+
+    private KindergartenClass? SelectedClass => _classes.FirstOrDefault(c => c.Id == _selectedClassId);
+
+    /// <summary>Tải danh sách lớp khi mở trang, chọn sẵn lớp đầu tiên.</summary>
+    protected override void OnInitialized()
+    {
+        Reload();
+        _selectedClassId = _classes.FirstOrDefault()?.Id;
+    }
+
+    private void Reload()
+    {
+        _classes = EnrollmentService.GetClasses();
+        _unassigned = EnrollmentService.GetUnassignedChildren();
+    }
+
+    private void SelectClass(string classId) => _selectedClassId = classId;
+
+    private static string GradeText(ChildProfile child)
+        => GradeRules.GetGrade(child.AgeInMonths)?.ToVietnamese() ?? "ngoài độ tuổi";
+
+    private void OpenEnroll()
+    {
+        _enrollChildId = null;
+        _enrollClassId = null;
+        _showAllClasses = false;
+        _enrollClassOptions = [];
+        _enrollOpen = true;
+    }
+
+    private void OnEnrollChildChanged(string? childId)
+    {
+        _enrollChildId = childId;
+        _enrollClassId = null;
+        LoadClassOptions();
+    }
+
+    private void OnShowAllChanged(bool value)
+    {
+        _showAllClasses = value;
+        _enrollClassId = null;
+        LoadClassOptions();
+    }
+
+    private void LoadClassOptions()
+    {
+        if (_enrollChildId is null)
+            _enrollClassOptions = [];
+        else
+            _enrollClassOptions = _showAllClasses ? _classes : EnrollmentService.GetSuitableClasses(_enrollChildId);
+    }
+
+    private void Enroll()
+    {
+        if (_enrollChildId is null || _enrollClassId is null)
+            return;
+        Run(() =>
+        {
+            EnrollmentService.Enroll(_enrollChildId, _enrollClassId);
+            _selectedClassId = _enrollClassId;
+            _enrollOpen = false;
+        }, "Đã xếp trẻ vào lớp.");
+    }
+
+    private void Unenroll(ChildProfile child)
+        => Run(() => EnrollmentService.Unenroll(child.Id), $"Đã gỡ {child.FullName} khỏi lớp.");
+
+    private void OpenAddClass()
+    {
+        _newName = "";
+        _newGrade = Grade.Mam;
+        _newTeacher = "";
+        _addOpen = true;
+    }
+
+    private void AddClass()
+        => Run(() =>
+        {
+            var created = EnrollmentService.AddClass(_newName, _newGrade, _newTeacher);
+            _selectedClassId = created.Id;
+            _addOpen = false;
+        }, "Đã thêm lớp.");
+
+    /// <summary>
+    /// Chạy một thao tác ghi, thành công thì báo xanh, lỗi nghiệp vụ hoặc dữ liệu sai thì báo đỏ.
+    /// </summary>
+    private void Run(Action action, string successMessage)
+    {
+        try
+        {
+            action();
+            Snackbar.Add(successMessage, Severity.Success);
+        }
+        catch (Exception ex) when (ex is DomainException or ArgumentException or KeyNotFoundException)
+        {
+            Snackbar.Add(ex.ToUserMessage(), Severity.Error);
+        }
+        Reload();
+    }
+}

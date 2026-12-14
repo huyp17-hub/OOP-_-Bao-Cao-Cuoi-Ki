@@ -3,221 +3,422 @@ Mã sinh viên: 202418922
 Họ tên: Phạm Nam Kha
 *@
 @page "/health"
+@implements IDisposable
+@using Kindergarten.Application.Services
+@using Kindergarten.Domain.Entities
 @using Kindergarten.Domain.Enums
+@using Kindergarten.Domain.Exceptions
+@inject HealthService HealthService
+@inject EnrollmentService EnrollmentService
 @inject ISnackbar Snackbar
 
-<PageTitle>Kiểm tra sức khỏe</PageTitle>
+<PageTitle>Kiểm tra sức khỏe - Quản lý nhà trẻ</PageTitle>
 
-<MudText Typo="Typo.h4" GutterBottom="true">Kiểm tra sức khỏe hằng ngày</MudText>
+<MudText Typo="Typo.h4" GutterBottom="true">Kiểm tra Sức khỏe Hằng ngày &amp; Cảnh báo Sốt</MudText>
 <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-4">
-    Ghi nhận nhiệt độ, cân nặng và theo dõi cảnh báo sức khỏe của trẻ theo ngày.
+    Ghi nhận thân nhiệt, cân nặng cho trẻ theo lớp, theo dõi cảnh báo sốt và xem lịch sử kiểm tra 7 ngày gần nhất.
 </MudText>
 
-<MudAlert Severity="Severity.Info" Dense="true" Class="mb-4">
-    Giao diện đang sử dụng dữ liệu xem trước cục bộ. Khi dịch vụ ở tầng Application hoàn tất, dữ liệu sẽ được kết nối trực tiếp.
-</MudAlert>
-
-<MudGrid Spacing="3">
-    <MudItem xs="12" md="5">
-        <MudPaper Elevation="2" Class="pa-4">
-            <MudText Typo="Typo.h6" GutterBottom="true">Ghi nhận kiểm tra sức khỏe</MudText>
-
-            <MudDatePicker @bind-Date="_checkDateTime"
-                           Label="Ngày kiểm tra"
-                           Variant="Variant.Outlined"
-                           DateFormat="dd/MM/yyyy"
-                           Class="mb-3" />
-
-            <MudSelect @bind-Value="_selectedChildId"
-                       Label="Chọn trẻ"
-                       Variant="Variant.Outlined"
-                       Class="mb-3">
-                @foreach (var child in _sampleChildren)
+<MudPaper Elevation="2" Class="pa-4 mb-4">
+    <MudGrid Spacing="2">
+        <MudItem xs="12" sm="6" md="4">
+            <MudSelect T="string"
+                       Value="@_selectedClassId"
+                       ValueChanged="@OnClassChanged"
+                       Label="Chọn lớp học"
+                       Variant="Variant.Outlined">
+                @foreach (var cls in _classes)
                 {
-                    <MudSelectItem Value="@child.Id">@child.FullName (@child.ClassName)</MudSelectItem>
+                    <MudSelectItem T="string" Value="@cls.Id">@cls.Name (@cls.Grade.ToVietnamese())</MudSelectItem>
                 }
             </MudSelect>
+        </MudItem>
 
-            <MudNumericField @bind-Value="_temperature"
-                             Label="Thân nhiệt (°C)"
-                             Variant="Variant.Outlined"
-                             Step="0.1m"
-                             Format="0.0"
-                             Class="mb-3" />
+        <MudItem xs="12" sm="6" md="4">
+            <MudDatePicker Date="@_selectedDateTime"
+                           DateChanged="@OnDateChanged"
+                           Label="Ngày kiểm tra"
+                           Variant="Variant.Outlined"
+                           DateFormat="dd/MM/yyyy" />
+        </MudItem>
 
-            <MudNumericField @bind-Value="_weightKg"
-                             Label="Cân nặng (kg)"
-                             Variant="Variant.Outlined"
-                             Step="0.1m"
-                             Format="0.0"
-                             Class="mb-3" />
-
-            <MudTextField @bind-Value="_notes"
-                          Label="Ghi chú biểu hiện"
-                          Variant="Variant.Outlined"
-                          Lines="2"
-                          Class="mb-4" />
-
-            <MudButton Variant="Variant.Filled"
+        <MudItem xs="12" sm="12" md="4" Class="d-flex align-center">
+            <MudButton Variant="Variant.Outlined"
                        Color="Color.Primary"
-                       StartIcon="@Icons.Material.Filled.Save"
-                       OnClick="@RecordHealthCheck">
-                Lưu kết quả kiểm tra
+                       StartIcon="@Icons.Material.Filled.Refresh"
+                       OnClick="@ReloadClassChecks">
+                Tải lại danh sách
             </MudButton>
-        </MudPaper>
-    </MudItem>
+        </MudItem>
+    </MudGrid>
+</MudPaper>
 
-    <MudItem xs="12" md="7">
-        <MudPaper Elevation="2" Class="pa-4">
-            <MudText Typo="Typo.h6" GutterBottom="true">Danh sách kiểm tra &amp; Cảnh báo</MudText>
+@if (_recentFeverAlerts.Count > 0)
+{
+    <MudAlert Severity="Severity.Error" Variant="Variant.Filled" Class="mb-4">
+        <MudText Typo="Typo.subtitle1"><strong>Cảnh báo phát hiện trẻ sốt!</strong></MudText>
+        @foreach (var alert in _recentFeverAlerts)
+        {
+            <div>
+                • <strong>@alert.Child.FullName</strong> (@alert.Check.Temperature.ToString("0.0") °C): @GetHealthStatusText(alert.Status)
+            </div>
+        }
+    </MudAlert>
+}
 
-            @if (_records.Any(r => r.Status != HealthStatus.Normal))
-            {
-                <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3">
-                    Có @_records.Count(r => r.Status != HealthStatus.Normal) lượt kiểm tra cần chú ý (Sốt hoặc cần đón về).
-                </MudAlert>
-            }
+@if (SelectedClass is null)
+{
+    <MudAlert Severity="Severity.Info">Chưa có lớp học nào trong hệ thống hoặc chưa chọn lớp.</MudAlert>
+}
+else if (SelectedClass.Children.Count == 0)
+{
+    <MudAlert Severity="Severity.Info">Lớp <strong>@SelectedClass.Name</strong> hiện chưa có trẻ nào được xếp lớp.</MudAlert>
+}
+else
+{
+    <MudPaper Elevation="2" Class="pa-4 mb-4">
+        <MudText Typo="Typo.h6" GutterBottom="true">
+            Danh sách kiểm tra lớp @SelectedClass.Name — Ngày @SelectedDate.ToString("dd/MM/yyyy")
+        </MudText>
 
-            <MudTable Items="@_records" Hover="true" Striped="true" Dense="true">
-                <HeaderContent>
-                    <MudTh>Ngày</MudTh>
-                    <MudTh>Trẻ</MudTh>
-                    <MudTh>Lớp</MudTh>
-                    <MudTh>Nhiệt độ</MudTh>
-                    <MudTh>Cân nặng</MudTh>
-                    <MudTh>Trạng thái</MudTh>
-                    <MudTh>Ghi chú</MudTh>
-                </HeaderContent>
-                <RowTemplate>
-                    <MudTd DataLabel="Ngày">@context.CheckDate.ToString("dd/MM/yyyy")</MudTd>
-                    <MudTd DataLabel="Trẻ">@context.ChildName</MudTd>
-                    <MudTd DataLabel="Lớp">@context.ClassName</MudTd>
-                    <MudTd DataLabel="Nhiệt độ">@context.Temperature.ToString("0.0") °C</MudTd>
-                    <MudTd DataLabel="Cân nặng">@context.WeightKg.ToString("0.0") kg</MudTd>
-                    <MudTd DataLabel="Trạng thái">
-                        <MudChip T="string" Size="Size.Small" Color="@GetStatusColor(context.Status)">
-                            @GetStatusText(context.Status)
+        <MudTable Items="@SelectedClass.Children" Hover="true" Striped="true" Dense="true" Bordered="true" RowStyleFunc="@GetRowStyle">
+            <HeaderContent>
+                <MudTh>Mã trẻ</MudTh>
+                <MudTh>Họ và tên</MudTh>
+                <MudTh>Nhiệt độ (°C)</MudTh>
+                <MudTh>Cân nặng (kg)</MudTh>
+                <MudTh>Ghi chú</MudTh>
+                <MudTh>Trạng thái</MudTh>
+                <MudTh>Thao tác</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                @{
+                    var input = GetOrCreateInput(context.Id);
+                    var existingCheck = _checksByChildId.GetValueOrDefault(context.Id);
+                    var displayStatus = existingCheck?.Status;
+                }
+                <MudTd DataLabel="Mã trẻ">@context.Id</MudTd>
+                <MudTd DataLabel="Họ và tên"><strong>@context.FullName</strong></MudTd>
+                <MudTd DataLabel="Nhiệt độ (°C)">
+                    <MudNumericField @bind-Value="input.Temperature"
+                                     Variant="Variant.Outlined"
+                                     Margin="Margin.Dense"
+                                     Step="0.1"
+                                     Format="0.0" />
+                </MudTd>
+                <MudTd DataLabel="Cân nặng (kg)">
+                    <MudNumericField @bind-Value="input.Weight"
+                                     Variant="Variant.Outlined"
+                                     Margin="Margin.Dense"
+                                     Step="0.1"
+                                     Format="0.0" />
+                </MudTd>
+                <MudTd DataLabel="Ghi chú">
+                    <MudTextField @bind-Value="input.Note"
+                                  Variant="Variant.Outlined"
+                                  Margin="Margin.Dense"
+                                  Placeholder="Ghi chú..." />
+                </MudTd>
+                <MudTd DataLabel="Trạng thái">
+                    @if (displayStatus is null)
+                    {
+                        <MudChip T="string" Size="Size.Small" Color="Color.Default" Variant="Variant.Outlined">Chưa ghi</MudChip>
+                    }
+                    else
+                    {
+                        <MudChip T="string" Size="Size.Small" Color="@GetHealthColor(displayStatus.Value)">
+                            @GetHealthStatusText(displayStatus.Value) (@existingCheck!.Temperature.ToString("0.0")°C)
                         </MudChip>
-                    </MudTd>
-                    <MudTd DataLabel="Ghi chú">@context.Notes</MudTd>
-                </RowTemplate>
-            </MudTable>
-        </MudPaper>
-    </MudItem>
-</MudGrid>
+                    }
+                </MudTd>
+                <MudTd DataLabel="Thao tác">
+                    <div class="d-flex gap-1">
+                        <MudButton Variant="Variant.Filled"
+                                   Size="Size.Small"
+                                   Color="Color.Primary"
+                                   OnClick="@(() => SaveCheck(context))">
+                            Lưu
+                        </MudButton>
+                        <MudButton Variant="Variant.Outlined"
+                                   Size="Size.Small"
+                                   Color="Color.Info"
+                                   OnClick="@(() => LoadHistory(context))">
+                            Lịch sử 7 ngày
+                        </MudButton>
+                    </div>
+                </MudTd>
+            </RowTemplate>
+        </MudTable>
+    </MudPaper>
+}
+
+@if (_historyChild is not null)
+{
+    <MudPaper Elevation="2" Class="pa-4">
+        <div class="d-flex justify-space-between align-center mb-2">
+            <MudText Typo="Typo.h6">
+                Lịch sử sức khỏe 7 ngày gần nhất — @_historyChild.FullName (@_historyChild.Id)
+            </MudText>
+            <MudButton Variant="Variant.Text" Size="Size.Small" OnClick="@CloseHistory">Đóng</MudButton>
+        </div>
+
+        <MudTable Items="@_historyRows" Hover="true" Striped="true" Dense="true" Bordered="true">
+            <HeaderContent>
+                <MudTh>Ngày</MudTh>
+                <MudTh>Nhiệt độ (°C)</MudTh>
+                <MudTh>Cân nặng (kg)</MudTh>
+                <MudTh>Trạng thái</MudTh>
+                <MudTh>Ghi chú</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="Ngày">@context.Date.ToString("dd/MM/yyyy")</MudTd>
+                <MudTd DataLabel="Nhiệt độ (°C)">@context.Temperature.ToString("0.0") °C</MudTd>
+                <MudTd DataLabel="Cân nặng (kg)">@context.Weight.ToString("0.0") kg</MudTd>
+                <MudTd DataLabel="Trạng thái">
+                    <MudChip T="string" Size="Size.Small" Color="@GetHealthColor(context.Status)">
+                        @GetHealthStatusText(context.Status)
+                    </MudChip>
+                </MudTd>
+                <MudTd DataLabel="Ghi chú">@(string.IsNullOrWhiteSpace(context.Note) ? "—" : context.Note)</MudTd>
+            </RowTemplate>
+        </MudTable>
+    </MudPaper>
+}
 
 @code {
-    private sealed record SampleChildOption(string Id, string FullName, string ClassName);
-
-    private sealed class HealthRecordItem
+    private sealed class HealthCheckInputRow
     {
-        public DateOnly CheckDate { get; init; }
-        public string ChildId { get; init; } = string.Empty;
-        public string ChildName { get; init; } = string.Empty;
-        public string ClassName { get; init; } = string.Empty;
-        public decimal Temperature { get; init; }
-        public decimal WeightKg { get; init; }
-        public HealthStatus Status { get; init; }
-        public string Notes { get; init; } = string.Empty;
+        public double? Temperature { get; set; }
+        public double? Weight { get; set; }
+        public string Note { get; set; } = string.Empty;
     }
 
-    private readonly List<SampleChildOption> _sampleChildren =
-    [
-        new("HS001", "Trần Minh Anh", "Mầm 1"),
-        new("HS002", "Lê Hoàng Nam", "Chồi 1"),
-        new("HS003", "Phạm Gia Hân", "Nhà trẻ 1")
-    ];
+    private List<KindergartenClass> _classes = [];
+    private string _selectedClassId = string.Empty;
+    private DateTime? _selectedDateTime = DateTime.Today;
 
-    private readonly List<HealthRecordItem> _records = [];
+    private Dictionary<string, DailyHealthCheck> _checksByChildId = new();
+    private readonly Dictionary<string, HealthCheckInputRow> _inputsByChildId = new();
+    private readonly List<FeverDetectedEventArgs> _recentFeverAlerts = [];
 
-    private DateTime? _checkDateTime = DateTime.Today;
-    private string _selectedChildId = "HS001";
-    private decimal _temperature = 36.6m;
-    private decimal _weightKg = 15.0m;
-    private string _notes = string.Empty;
+    private ChildProfile? _historyChild;
+    private List<DailyHealthCheck> _historyRows = [];
+
+    private DateOnly SelectedDate => DateOnly.FromDateTime(_selectedDateTime ?? DateTime.Today);
+
+    private KindergartenClass? SelectedClass
+        => _classes.FirstOrDefault(c => c.Id == _selectedClassId);
 
     /// <summary>
-    /// Khởi tạo dữ liệu kiểm tra sức khỏe mẫu cho giao diện.
+    /// Nạp danh sách lớp, đăng ký sự kiện FeverDetected và tải phiếu kiểm tra ban đầu.
     /// </summary>
     protected override void OnInitialized()
     {
-        var today = DateOnly.FromDateTime(DateTime.Today);
-        _records.AddRange(
-        [
-            new HealthRecordItem
-            {
-                CheckDate = today,
-                ChildId = "HS001",
-                ChildName = "Trần Minh Anh",
-                ClassName = "Mầm 1",
-                Temperature = 36.7m,
-                WeightKg = 15.2m,
-                Status = HealthStatus.Normal,
-                Notes = "Bình thường, vui vẻ"
-            },
-            new HealthRecordItem
-            {
-                CheckDate = today,
-                ChildId = "HS002",
-                ChildName = "Lê Hoàng Nam",
-                ClassName = "Chồi 1",
-                Temperature = 37.8m,
-                WeightKg = 17.5m,
-                Status = HealthStatus.Fever,
-                Notes = "Hơi ấm người, cần theo dõi thêm"
-            }
-        ]);
+        HealthService.FeverDetected += HandleFeverDetected;
+        _classes = EnrollmentService.GetClasses().ToList();
+        if (_classes.Count > 0)
+        {
+            _selectedClassId = _classes[0].Id;
+            ReloadClassChecks();
+        }
     }
 
     /// <summary>
-    /// Thêm bản ghi kiểm tra sức khỏe mới vào danh sách hiển thị trên giao diện.
+    /// Xử lý khi người dùng đổi lớp học.
     /// </summary>
-    private void RecordHealthCheck()
+    /// <param name="classId">Mã lớp mới được chọn.</param>
+    private void OnClassChanged(string classId)
     {
-        if (_temperature <= 0 || _weightKg <= 0)
+        _selectedClassId = classId;
+        _recentFeverAlerts.Clear();
+        ReloadClassChecks();
+    }
+
+    /// <summary>
+    /// Xử lý khi người dùng đổi ngày kiểm tra.
+    /// </summary>
+    /// <param name="newDate">Ngày mới được chọn.</param>
+    private void OnDateChanged(DateTime? newDate)
+    {
+        _selectedDateTime = newDate ?? DateTime.Today;
+        _recentFeverAlerts.Clear();
+        ReloadClassChecks();
+    }
+
+    /// <summary>
+    /// Nạp danh sách phiếu sức khỏe của lớp theo ngày đang chọn và điền giá trị nhập.
+    /// </summary>
+    private void ReloadClassChecks()
+    {
+        _checksByChildId = new Dictionary<string, DailyHealthCheck>();
+
+        if (SelectedClass is null)
         {
-            Snackbar.Add("Vui lòng nhập thân nhiệt và cân nặng hợp lệ.", Severity.Warning);
             return;
         }
 
-        var child = _sampleChildren.First(c => c.Id == _selectedChildId);
-        var checkDate = DateOnly.FromDateTime(_checkDateTime ?? DateTime.Today);
-        var previewStatus = ClassifyPreviewStatus(_temperature);
-
-        _records.Insert(0, new HealthRecordItem
+        try
         {
-            CheckDate = checkDate,
-            ChildId = child.Id,
-            ChildName = child.FullName,
-            ClassName = child.ClassName,
-            Temperature = _temperature,
-            WeightKg = _weightKg,
-            Status = previewStatus,
-            Notes = string.IsNullOrWhiteSpace(_notes) ? "Không có ghi chú" : _notes.Trim()
+            var checks = HealthService.GetChecks(SelectedClass.Id, SelectedDate);
+            _checksByChildId = checks.ToDictionary(c => c.ChildId);
+
+            foreach (var child in SelectedClass.Children)
+            {
+                var input = GetOrCreateInput(child.Id);
+                if (_checksByChildId.TryGetValue(child.Id, out var existing))
+                {
+                    input.Temperature = existing.Temperature;
+                    input.Weight = existing.Weight;
+                    input.Note = existing.Note ?? string.Empty;
+                }
+                else
+                {
+                    input.Temperature = null;
+                    input.Weight = null;
+                    input.Note = string.Empty;
+                }
+            }
+        }
+        catch (Exception ex) when (ex is DomainException or ArgumentException)
+        {
+            Snackbar.Add(ex.ToUserMessage(), Severity.Error);
+        }
+    }
+
+    /// <summary>
+    /// Lưu phiếu kiểm tra sức khỏe của một trẻ qua HealthService.
+    /// </summary>
+    /// <param name="child">Hồ sơ trẻ cần lưu phiếu.</param>
+    private void SaveCheck(ChildProfile child)
+    {
+        try
+        {
+            var input = GetOrCreateInput(child.Id);
+            if (input.Temperature is null || input.Weight is null)
+            {
+                Snackbar.Add($"Vui lòng nhập nhiệt độ và cân nặng cho {child.FullName}.", Severity.Warning);
+                return;
+            }
+
+            var recorded = HealthService.Record(
+                child.Id,
+                SelectedDate,
+                input.Temperature.Value,
+                input.Weight.Value,
+                string.IsNullOrWhiteSpace(input.Note) ? null : input.Note.Trim());
+
+            _checksByChildId[child.Id] = recorded;
+
+            if (_historyChild?.Id == child.Id)
+            {
+                LoadHistory(child);
+            }
+
+            Snackbar.Add($"Đã lưu kiểm tra sức khỏe cho {child.FullName}.", Severity.Success);
+        }
+        catch (Exception ex) when (ex is DomainException or ArgumentException)
+        {
+            Snackbar.Add(ex.ToUserMessage(), Severity.Error);
+        }
+    }
+
+    /// <summary>
+    /// Tải lịch sử kiểm tra sức khỏe 7 ngày gần nhất của trẻ.
+    /// </summary>
+    /// <param name="child">Hồ sơ trẻ cần xem lịch sử.</param>
+    private void LoadHistory(ChildProfile child)
+    {
+        try
+        {
+            _historyChild = child;
+            _historyRows = HealthService.GetHistory(child.Id, 7).ToList();
+        }
+        catch (Exception ex) when (ex is DomainException or ArgumentException)
+        {
+            Snackbar.Add(ex.ToUserMessage(), Severity.Error);
+        }
+    }
+
+    /// <summary>
+    /// Đóng bảng lịch sử sức khỏe 7 ngày.
+    /// </summary>
+    private void CloseHistory()
+    {
+        _historyChild = null;
+        _historyRows = [];
+    }
+
+    /// <summary>
+    /// Nhận sự kiện FeverDetected và cập nhật giao diện trên luồng UI.
+    /// </summary>
+    /// <param name="sender">Nguồn phát sự kiện.</param>
+    /// <param name="args">Thông tin trẻ sốt và phiếu kiểm tra.</param>
+    /// <remarks>
+    /// HealthService dùng chung cho mọi phiên, nên event có thể đến từ trang của người khác.
+    /// Mọi thay đổi trạng thái đều chạy trong InvokeAsync để về đúng luồng giao diện của phiên này,
+    /// và chỉ hiện cảnh báo của lớp, ngày đang xem.
+    /// </remarks>
+    private void HandleFeverDetected(object? sender, FeverDetectedEventArgs args)
+    {
+        _ = InvokeAsync(() =>
+        {
+            if (args.Child.ClassId != _selectedClassId || args.Check.Date != SelectedDate)
+            {
+                return;
+            }
+
+            _recentFeverAlerts.RemoveAll(a => a.Child.Id == args.Child.Id && a.Check.Date == args.Check.Date);
+            _recentFeverAlerts.Insert(0, args);
+            Snackbar.Add($"Cảnh báo sốt: {args.Child.FullName} ({args.Check.Temperature:0.0} °C) - {GetHealthStatusText(args.Status)}", Severity.Warning);
+            StateHasChanged();
         });
-
-        _notes = string.Empty;
-        Snackbar.Add("Đã lưu bản ghi kiểm tra sức khỏe.", Severity.Success);
     }
 
-    private static HealthStatus ClassifyPreviewStatus(decimal temp)
+    private HealthCheckInputRow GetOrCreateInput(string childId)
     {
-        if (temp >= 38.5m) return HealthStatus.NeedPickup;
-        if (temp >= 37.5m) return HealthStatus.Fever;
-        return HealthStatus.Normal;
+        if (!_inputsByChildId.TryGetValue(childId, out var row))
+        {
+            row = new HealthCheckInputRow();
+            _inputsByChildId[childId] = row;
+        }
+
+        return row;
     }
 
-    private static string GetStatusText(HealthStatus status) => status switch
+    private string GetRowStyle(ChildProfile child, int index)
     {
-        HealthStatus.Fever => "Sốt — cần báo phụ huynh",
-        HealthStatus.NeedPickup => "Sốt cao — yêu cầu đón về",
+        if (!_checksByChildId.TryGetValue(child.Id, out var check))
+        {
+            return string.Empty;
+        }
+
+        return check.Status switch
+        {
+            HealthStatus.NeedPickup => "background-color: rgba(244, 67, 54, 0.14);",
+            HealthStatus.Fever => "background-color: rgba(255, 193, 7, 0.18);",
+            _ => string.Empty
+        };
+    }
+
+    private static string GetHealthStatusText(HealthStatus status) => status switch
+    {
+        HealthStatus.Fever => "Sốt",
+        HealthStatus.NeedPickup => "Cần đón về",
         _ => "Bình thường"
     };
 
-    private static Color GetStatusColor(HealthStatus status) => status switch
+    private static Color GetHealthColor(HealthStatus status) => status switch
     {
         HealthStatus.Fever => Color.Warning,
         HealthStatus.NeedPickup => Color.Error,
         _ => Color.Success
     };
+
+    /// <summary>
+    /// Hủy đăng ký sự kiện FeverDetected khi component bị hủy.
+    /// </summary>
+    public void Dispose()
+    {
+        HealthService.FeverDetected -= HandleFeverDetected;
+    }
 }

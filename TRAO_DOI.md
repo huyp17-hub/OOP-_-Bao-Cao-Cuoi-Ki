@@ -72,10 +72,15 @@ Dùng `DashboardService`, `HealthService`, `EnrollmentService`.
 
 - [x] Repository JSON, 6 service, đăng ký DI (11/12)
 - [x] Merge nhánh của Kha, đăng ký `RoleState` trong `Program.cs` (11/12)
-- [ ] Trang Lớp học `Classes.razor` (12/12)
-- [ ] Trang Học phí `Tuition.razor` (12/12)
-- [ ] Bổ sung nội dung `docs/analysis.md` (file đang rỗng)
-- [ ] Xem và merge Pull Request của Kha
+- [x] Trang Lớp học `Classes.razor` (13/12, a1f216e)
+- [x] Trang Học phí `Tuition.razor` (13/12, 4f3d837)
+- [x] Bổ sung nội dung `docs/analysis.md` và `usecase.puml` (13/12, 2290313)
+- [x] Chuyển lưu trữ sang database SQLite, theme chung cho giao diện (11/12, 024f893, 0468624)
+- [x] Xem và merge nhánh `feature/noi-service` của Kha (14/12, d981bb4)
+- [x] Sửa sau review: cảnh báo sốt khi mở nhiều trình duyệt, ô sức khỏe để trống, thông báo lỗi bỏ đuôi `(Parameter ...)` (14/12, 7b6a936, 24e8e57)
+- [x] Kiểm thử thủ công UC01–UC09, ảnh chụp, kết quả test (14/12, `docs/manual-test.md`)
+- [x] Sơ đồ lớp, tầng, 3 sơ đồ tuần tự, xuất PNG (14/12, `docs/diagrams/`)
+- [x] README và báo cáo bản nháp (14/12, `docs/report/`)
 
 Để tránh xung đột, Kha không sửa `Classes.razor`, `Tuition.razor`, `Program.cs` và các tầng Domain, Application, Infrastructure. Cần đổi gì ở đó thì ghi vào mục 3.
 
@@ -88,4 +93,5 @@ Thêm dòng mới ở cuối bảng. Trạng thái: `Chờ` hoặc `Xong`.
 | Ngày | Từ → Đến | Nội dung | Trả lời | Trạng thái |
 |---|---|---|---|---|
 | 11/12 | Huy → Kha | Xem mục 1, thấy chỗ nào chưa rõ hoặc không kịp thì ghi vào đây | | Xong |
-| 14/12 | Kha → Huy | Đã hoàn thành toàn bộ mục 1 trên nhánh `feature/noi-service` (commit `<ma_commit>`), build/test đạt và đã mở PR vào `main` | | Chờ |
+| 14/12 | Kha → Huy | Đã hoàn thành toàn bộ mục 1 trên nhánh `feature/noi-service` (commit `ad5ccea`), build/test đạt và đã mở PR vào `main` | Đã xem và gộp vào `feature/database` rồi gộp vào `main`. Có sửa thêm 3 chỗ, xem mục 2 | Xong |
+| 14/12 | Huy → Kha | Sơ đồ tuần tự, README, ảnh chụp đã làm luôn cho kịp. Nhờ Kha đọc soát `docs/report/report.docx`, nhất là mục 4.4 và 6 (giao diện), kiểm tra lại ảnh, ghi chỗ cần sửa vào đây trước tối 16/12 | | Chờ |

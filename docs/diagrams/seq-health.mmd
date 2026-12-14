@@ -1,0 +1,32 @@
+sequenceDiagram
+    autonumber
+    actor GV as Giáo viên
+    participant UI as Health.razor
+    participant HS as HealthService
+    participant HM as HealthMonitor
+    participant Chk as DailyHealthCheck
+    participant Repo as IKindergartenRepository
+    participant Other as Các trang đã đăng ký event
+
+    Note over UI,HM: OnInitialized: HealthService.FeverDetected += HandleFeverDetected
+    GV->>UI: Nhập nhiệt độ, cân nặng, bấm "Lưu"
+    UI->>HS: Record(childId, ngày, nhiệt độ, cân nặng, ghi chú)
+    HS->>Repo: FindChild(childId)
+    Repo-->>HS: child
+    HS->>HM: Record(child, ...)
+    HM->>Chk: new DailyHealthCheck(...)
+    alt Ngoài 34–43°C hoặc cân nặng sai
+        Chk-->>UI: InvalidHealthDataException [BR05]
+    else Hợp lệ
+        Chk-->>HM: phiếu, Status theo BR04
+        opt Status là Fever hoặc NeedPickup
+            HM-)UI: FeverDetected(child, phiếu, Status)
+            HM-)Other: FeverDetected(...)
+            Note over UI: InvokeAsync: thêm cảnh báo, StateHasChanged
+        end
+        HM-->>HS: phiếu
+        HS->>Repo: AddHealthCheck(phiếu), Save()
+        HS-->>UI: phiếu
+        UI-->>GV: Tô vàng (sốt) hoặc đỏ (cần đón về)
+    end
+    Note over UI,HM: Dispose: HealthService.FeverDetected -= HandleFeverDetected

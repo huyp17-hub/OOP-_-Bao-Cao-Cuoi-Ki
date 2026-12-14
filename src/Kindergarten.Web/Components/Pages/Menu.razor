@@ -3,222 +3,298 @@ Mã sinh viên: 202418922
 Họ tên: Phạm Nam Kha
 *@
 @page "/menu"
+@using Kindergarten.Application.Services
+@using Kindergarten.Domain.Entities
 @using Kindergarten.Domain.Enums
+@using Kindergarten.Domain.Exceptions
+@inject MenuService MenuService
+@inject EnrollmentService EnrollmentService
 @inject ISnackbar Snackbar
 
-<PageTitle>Thực đơn &amp; Dị ứng</PageTitle>
+<PageTitle>Thực đơn &amp; Dị ứng - Quản lý nhà trẻ</PageTitle>
 
-<MudText Typo="Typo.h4" GutterBottom="true">Quản lý Thực đơn &amp; Cảnh báo dị ứng</MudText>
+<MudText Typo="Typo.h4" GutterBottom="true">Quản lý Thực đơn &amp; Kiểm tra Dị ứng</MudText>
 <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-4">
-    Lập thực đơn 3 bữa theo ngày (Sáng, Trưa, Xế) và rà soát cảnh báo dị ứng thực phẩm theo lớp.
+    Lập thực đơn 3 bữa trong ngày (Sáng, Trưa, Xế) và kiểm tra cảnh báo dị ứng thực phẩm theo từng lớp học.
 </MudText>
 
-<MudAlert Severity="Severity.Info" Dense="true" Class="mb-4">
-    Giao diện đang sử dụng dữ liệu mẫu cục bộ. Khi dịch vụ ở tầng Application hoàn tất, dữ liệu sẽ được kết nối trực tiếp.
-</MudAlert>
-
-<MudGrid Spacing="3">
-    <MudItem xs="12" md="5">
-        <MudPaper Elevation="2" Class="pa-4">
-            <MudText Typo="Typo.h6" GutterBottom="true">Thêm món vào thực đơn ngày</MudText>
-
-            <MudDatePicker @bind-Date="_menuDateTime"
-                           Label="Ngày thực đơn"
+<MudPaper Elevation="2" Class="pa-4 mb-4">
+    <MudGrid Spacing="2">
+        <MudItem xs="12" sm="6" md="4">
+            <MudDatePicker Date="@_selectedDateTime"
+                           DateChanged="@OnDateChanged"
+                           Label="Ngày áp dụng thực đơn"
                            Variant="Variant.Outlined"
-                           DateFormat="dd/MM/yyyy"
-                           Class="mb-3" />
+                           DateFormat="dd/MM/yyyy" />
+        </MudItem>
 
-            <MudSelect @bind-Value="_selectedMeal"
-                       Label="Bữa ăn"
-                       Variant="Variant.Outlined"
-                       Class="mb-3">
+        <MudItem xs="12" sm="6" md="4">
+            <MudSelect T="string"
+                       Value="@_selectedClassId"
+                       ValueChanged="@OnClassChanged"
+                       Label="Chọn lớp để kiểm tra dị ứng"
+                       Variant="Variant.Outlined">
+                @foreach (var cls in _classes)
+                {
+                    <MudSelectItem T="string" Value="@cls.Id">@cls.Name (@cls.Grade.ToVietnamese())</MudSelectItem>
+                }
+            </MudSelect>
+        </MudItem>
+
+        <MudItem xs="12" sm="12" md="4" Class="d-flex align-center">
+            <MudText Typo="Typo.subtitle1">
+                Tổng năng lượng ngày: <strong>@TotalCalories.ToString("0") kcal</strong>
+            </MudText>
+        </MudItem>
+    </MudGrid>
+</MudPaper>
+
+<MudPaper Elevation="2" Class="pa-4 mb-4">
+    <MudText Typo="Typo.h6" GutterBottom="true">Thêm món ăn vào thực đơn</MudText>
+    <MudGrid Spacing="2">
+        <MudItem xs="12" sm="6" md="2">
+            <MudSelect @bind-Value="_newDishMeal" Label="Bữa ăn" Variant="Variant.Outlined">
                 <MudSelectItem Value="MealType.Breakfast">Sáng</MudSelectItem>
                 <MudSelectItem Value="MealType.Lunch">Trưa</MudSelectItem>
                 <MudSelectItem Value="MealType.Snack">Xế</MudSelectItem>
             </MudSelect>
+        </MudItem>
 
-            <MudTextField @bind-Value="_dishName"
+        <MudItem xs="12" sm="6" md="3">
+            <MudTextField @bind-Value="_newDishName"
                           Label="Tên món ăn"
                           Variant="Variant.Outlined"
-                          Class="mb-3" />
+                          Required="true" />
+        </MudItem>
 
-            <MudTextField @bind-Value="_allergenTagsInput"
-                          Label="Thành phần có thể gây dị ứng (cách nhau bởi dấu phẩy)"
-                          HelperText="Ví dụ: hải sản, trứng, sữa bò, đậu phộng"
-                          Variant="Variant.Outlined"
-                          Class="mb-4" />
+        <MudItem xs="12" sm="6" md="2">
+            <MudNumericField @bind-Value="_newDishCalories"
+                             Label="Năng lượng (kcal)"
+                             Variant="Variant.Outlined"
+                             Min="0"
+                             Step="10" />
+        </MudItem>
 
+        <MudItem xs="12" sm="6" md="3">
+            <MudTextField @bind-Value="_newDishAllergens"
+                          Label="Chất gây dị ứng (cách dấu phẩy)"
+                          Placeholder="Ví dụ: đậu phộng, tôm, sữa bò"
+                          Variant="Variant.Outlined" />
+        </MudItem>
+
+        <MudItem xs="12" sm="12" md="2" Class="d-flex align-center">
             <MudButton Variant="Variant.Filled"
                        Color="Color.Primary"
+                       FullWidth="true"
                        StartIcon="@Icons.Material.Filled.Add"
-                       OnClick="@AddDishToMenu">
-                Thêm món ăn
+                       OnClick="@AddDish">
+                Thêm món
             </MudButton>
-        </MudPaper>
-    </MudItem>
+        </MudItem>
+    </MudGrid>
+</MudPaper>
 
-    <MudItem xs="12" md="7">
-        <MudPaper Elevation="2" Class="pa-4 mb-4">
-            <MudText Typo="Typo.h6" GutterBottom="true">Danh sách món ăn trong ngày</MudText>
-
-            @foreach (var meal in Enum.GetValues<MealType>())
+@if (!string.IsNullOrWhiteSpace(_selectedClassId))
+{
+    @if (_allergyWarnings.Count > 0)
+    {
+        <MudAlert Severity="Severity.Warning" Variant="Variant.Filled" Class="mb-4">
+            <MudText Typo="Typo.subtitle1">
+                <strong>Cảnh báo dị ứng cho lớp @SelectedClassName (@_allergyWarnings.Count trường hợp):</strong>
+            </MudText>
+            @foreach (var warning in _allergyWarnings)
             {
-                var mealDishes = _dishes.Where(d => d.Meal == meal).ToList();
-                <MudText Typo="Typo.subtitle1" Color="Color.Primary" Class="mt-3 mb-1">
-                    Bữa @meal.ToVietnamese() (@mealDishes.Count món)
-                </MudText>
+                <div>
+                    • Bữa <strong>@warning.Meal.ToVietnamese()</strong> — Món <strong>@warning.Dish.Name</strong>
+                    chứa <strong>@warning.Allergen</strong> (ảnh hưởng trẻ: <strong>@warning.Child.FullName</strong> - @warning.Child.Id).
+                </div>
+            }
+        </MudAlert>
+    }
+    else
+    {
+        <MudAlert Severity="Severity.Success" Dense="true" Class="mb-4">
+            Không ghi nhận cảnh báo dị ứng nào đối với lớp <strong>@SelectedClassName</strong> trong ngày @SelectedDate.ToString("dd/MM/yyyy").
+        </MudAlert>
+    }
+}
 
-                @if (mealDishes.Count == 0)
+<MudGrid Spacing="3">
+    @foreach (var meal in _mealOrder)
+    {
+        var dishes = _currentMenu.GetDishes(meal);
+        var mealCalories = dishes.Sum(d => d.Calories);
+
+        <MudItem xs="12" md="4">
+            <MudPaper Elevation="2" Class="pa-4">
+                <div class="d-flex justify-space-between align-center mb-2">
+                    <MudText Typo="Typo.h6">Bữa @meal.ToVietnamese()</MudText>
+                    <MudChip T="string" Size="Size.Small" Color="Color.Info" Variant="Variant.Outlined">
+                        @mealCalories.ToString("0") kcal
+                    </MudChip>
+                </div>
+
+                @if (dishes.Count == 0)
                 {
-                    <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-2">Chưa có món ăn.</MudText>
+                    <MudText Typo="Typo.body2" Color="Color.Secondary">Chưa có món ăn cho bữa này.</MudText>
                 }
                 else
                 {
-                    <MudTable Items="@mealDishes" Dense="true" Hover="true" Striped="true" Class="mb-3">
+                    <MudTable Items="@dishes" Hover="true" Dense="true" Striped="true">
                         <HeaderContent>
                             <MudTh>Món ăn</MudTh>
-                            <MudTh>Thành phần dị ứng</MudTh>
-                            <MudTh>Xóa</MudTh>
+                            <MudTh>Kcal</MudTh>
+                            <MudTh>Dị ứng</MudTh>
+                            <MudTh></MudTh>
                         </HeaderContent>
                         <RowTemplate>
-                            <MudTd DataLabel="Món ăn">@context.DishName</MudTd>
-                            <MudTd DataLabel="Thành phần dị ứng">
-                                @if (context.Allergens.Count == 0)
-                                {
-                                    <MudChip T="string" Size="Size.Small" Color="Color.Default">Không</MudChip>
-                                }
-                                else
-                                {
-                                    @foreach (var tag in context.Allergens)
-                                    {
-                                        <MudChip T="string" Size="Size.Small" Color="Color.Warning" Class="mr-1">@tag</MudChip>
-                                    }
-                                }
+                            <MudTd DataLabel="Món ăn"><strong>@context.Name</strong></MudTd>
+                            <MudTd DataLabel="Kcal">@context.Calories.ToString("0")</MudTd>
+                            <MudTd DataLabel="Dị ứng">
+                                @(context.Allergens.Count == 0 ? "—" : string.Join(", ", context.Allergens))
                             </MudTd>
-                            <MudTd DataLabel="Xóa">
+                            <MudTd>
                                 <MudIconButton Icon="@Icons.Material.Filled.Delete"
                                                Size="Size.Small"
                                                Color="Color.Error"
-                                               OnClick="@(() => RemoveDish(context))" />
+                                               OnClick="@(() => RemoveDish(meal, context.Name))" />
                             </MudTd>
                         </RowTemplate>
                     </MudTable>
                 }
-            }
-        </MudPaper>
-
-        <MudPaper Elevation="2" Class="pa-4">
-            <MudText Typo="Typo.h6" GutterBottom="true">Cảnh báo dị ứng theo thực đơn hiện tại</MudText>
-            @{
-                var matchedAlerts = GetAllergyAlerts().ToList();
-            }
-            @if (matchedAlerts.Count == 0)
-            {
-                <MudAlert Severity="Severity.Success" Dense="true">
-                    Không phát hiện trùng khớp với danh sách dị ứng mẫu của trẻ.
-                </MudAlert>
-            }
-            else
-            {
-                @foreach (var alert in matchedAlerts)
-                {
-                    <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-2">
-                        <strong>@alert.ChildName</strong> (Lớp @alert.ClassName) dị ứng <strong>@alert.Allergen</strong> — xuất hiện trong bữa @alert.Meal.ToVietnamese() (món: @alert.DishName).
-                    </MudAlert>
-                }
-            }
-        </MudPaper>
-    </MudItem>
+            </MudPaper>
+        </MudItem>
+    }
 </MudGrid>
 
 @code {
-    private sealed class MenuDishItem
-    {
-        public MealType Meal { get; init; }
-        public string DishName { get; init; } = string.Empty;
-        public List<string> Allergens { get; init; } = [];
-    }
+    private static readonly MealType[] _mealOrder = [MealType.Breakfast, MealType.Lunch, MealType.Snack];
 
-    private sealed record SampleChildAllergy(string ChildName, string ClassName, string Allergen);
-    private sealed record AllergyAlertItem(string ChildName, string ClassName, string Allergen, MealType Meal, string DishName);
+    private DateTime? _selectedDateTime = DateTime.Today;
+    private NutritionMenu _currentMenu = new(DateOnly.FromDateTime(DateTime.Today));
 
-    private readonly List<MenuDishItem> _dishes = [];
-    private readonly List<SampleChildAllergy> _sampleChildAllergies =
-    [
-        new("Trần Minh Anh", "Mầm 1", "đậu phộng"),
-        new("Lê Hoàng Nam", "Chồi 1", "hải sản"),
-        new("Nguyễn Bảo Ngọc", "Nhà trẻ 1", "sữa bò")
-    ];
+    private List<KindergartenClass> _classes = [];
+    private string _selectedClassId = string.Empty;
+    private List<AllergyWarning> _allergyWarnings = [];
 
-    private DateTime? _menuDateTime = DateTime.Today;
-    private MealType _selectedMeal = MealType.Breakfast;
-    private string _dishName = string.Empty;
-    private string _allergenTagsInput = string.Empty;
+    private MealType _newDishMeal = MealType.Breakfast;
+    private string _newDishName = string.Empty;
+    private double _newDishCalories = 250;
+    private string _newDishAllergens = string.Empty;
+
+    private DateOnly SelectedDate => DateOnly.FromDateTime(_selectedDateTime ?? DateTime.Today);
+
+    private string SelectedClassName
+        => _classes.FirstOrDefault(c => c.Id == _selectedClassId)?.Name ?? _selectedClassId;
+
+    private double TotalCalories
+        => _mealOrder.Sum(m => _currentMenu.GetDishes(m).Sum(d => d.Calories));
 
     /// <summary>
-    /// Khởi tạo thực đơn mẫu 3 bữa trong ngày để kiểm thử giao diện.
+    /// Nạp danh sách lớp, thực đơn ngày hiện tại và cảnh báo dị ứng ban đầu.
     /// </summary>
     protected override void OnInitialized()
     {
-        _dishes.AddRange(
-        [
-            new MenuDishItem { Meal = MealType.Breakfast, DishName = "Cháo thịt bằm rau ngót", Allergens = [] },
-            new MenuDishItem { Meal = MealType.Lunch, DishName = "Canh tôm cải bó xôi", Allergens = ["hải sản"] },
-            new MenuDishItem { Meal = MealType.Snack, DishName = "Sữa chua nha đam", Allergens = ["sữa bò"] }
-        ]);
+        _classes = EnrollmentService.GetClasses().ToList();
+        if (_classes.Count > 0)
+        {
+            _selectedClassId = _classes[0].Id;
+        }
+
+        ReloadMenuAndWarnings();
     }
 
     /// <summary>
-    /// Thêm một món ăn mới vào bữa được chọn trên giao diện.
+    /// Tải lại thực đơn và cảnh báo dị ứng khi đổi ngày.
     /// </summary>
-    private void AddDishToMenu()
+    /// <param name="newDate">Ngày mới được chọn.</param>
+    private void OnDateChanged(DateTime? newDate)
     {
-        if (string.IsNullOrWhiteSpace(_dishName))
+        _selectedDateTime = newDate ?? DateTime.Today;
+        ReloadMenuAndWarnings();
+    }
+
+    /// <summary>
+    /// Tính lại cảnh báo dị ứng khi đổi lớp kiểm tra.
+    /// </summary>
+    /// <param name="classId">Mã lớp mới được chọn.</param>
+    private void OnClassChanged(string classId)
+    {
+        _selectedClassId = classId;
+        ReloadWarnings();
+    }
+
+    /// <summary>
+    /// Nạp lại thực đơn theo ngày đang chọn và cập nhật danh sách cảnh báo dị ứng.
+    /// </summary>
+    private void ReloadMenuAndWarnings()
+    {
+        _currentMenu = MenuService.GetMenu(SelectedDate);
+        ReloadWarnings();
+    }
+
+    /// <summary>
+    /// Lấy danh sách cảnh báo dị ứng cho lớp đang chọn từ MenuService.
+    /// </summary>
+    private void ReloadWarnings()
+    {
+        if (string.IsNullOrWhiteSpace(_selectedClassId))
         {
-            Snackbar.Add("Vui lòng nhập tên món ăn.", Severity.Warning);
+            _allergyWarnings = [];
             return;
         }
 
-        var allergens = string.IsNullOrWhiteSpace(_allergenTagsInput)
-            ? []
-            : _allergenTagsInput
-                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                .Select(a => a.ToLowerInvariant())
-                .Distinct()
-                .ToList();
-
-        _dishes.Add(new MenuDishItem
+        try
         {
-            Meal = _selectedMeal,
-            DishName = _dishName.Trim(),
-            Allergens = allergens
-        });
-
-        _dishName = string.Empty;
-        _allergenTagsInput = string.Empty;
-        Snackbar.Add("Đã thêm món vào thực đơn.", Severity.Success);
+            _allergyWarnings = MenuService.GetAllergyWarnings(SelectedDate, _selectedClassId).ToList();
+        }
+        catch (Exception ex) when (ex is DomainException or ArgumentException)
+        {
+            _allergyWarnings = [];
+            Snackbar.Add(ex.ToUserMessage(), Severity.Error);
+        }
     }
 
     /// <summary>
-    /// Xóa một món ăn khỏi danh sách thực đơn hiển thị.
+    /// Thêm món ăn mới vào bữa đã chọn qua MenuService.
     /// </summary>
-    private void RemoveDish(MenuDishItem dish)
+    private void AddDish()
     {
-        _dishes.Remove(dish);
-        Snackbar.Add($"Đã xóa món {dish.DishName}.", Severity.Info);
+        try
+        {
+            var allergens = string.IsNullOrWhiteSpace(_newDishAllergens)
+                ? []
+                : _newDishAllergens.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+            MenuService.AddDish(SelectedDate, _newDishMeal, _newDishName, _newDishCalories, allergens);
+
+            _newDishName = string.Empty;
+            _newDishAllergens = string.Empty;
+            ReloadMenuAndWarnings();
+            Snackbar.Add("Đã thêm món ăn vào thực đơn.", Severity.Success);
+        }
+        catch (Exception ex) when (ex is DomainException or ArgumentException)
+        {
+            Snackbar.Add(ex.ToUserMessage(), Severity.Error);
+        }
     }
 
-    private IEnumerable<AllergyAlertItem> GetAllergyAlerts()
+    /// <summary>
+    /// Xóa món ăn khỏi bữa đã chọn qua MenuService.
+    /// </summary>
+    /// <param name="meal">Bữa ăn chứa món cần xóa.</param>
+    /// <param name="dishName">Tên món cần xóa.</param>
+    private void RemoveDish(MealType meal, string dishName)
     {
-        foreach (var dish in _dishes)
+        try
         {
-            foreach (var allergen in dish.Allergens)
-            {
-                foreach (var child in _sampleChildAllergies.Where(c => string.Equals(c.Allergen, allergen, StringComparison.OrdinalIgnoreCase)))
-                {
-                    yield return new AllergyAlertItem(child.ChildName, child.ClassName, allergen, dish.Meal, dish.DishName);
-                }
-            }
+            MenuService.RemoveDish(SelectedDate, meal, dishName);
+            ReloadMenuAndWarnings();
+            Snackbar.Add($"Đã xóa món {dishName}.", Severity.Info);
+        }
+        catch (Exception ex) when (ex is DomainException or ArgumentException)
+        {
+            Snackbar.Add(ex.ToUserMessage(), Severity.Error);
         }
     }
 }

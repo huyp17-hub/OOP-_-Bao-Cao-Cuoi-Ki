@@ -3,178 +3,351 @@ Mã sinh viên: 202418922
 Họ tên: Phạm Nam Kha
 *@
 @page "/parent-portal"
+@using System.Globalization
+@using Kindergarten.Application.Services
+@using Kindergarten.Domain.Entities
 @using Kindergarten.Domain.Enums
+@using Kindergarten.Domain.Exceptions
 @using Kindergarten.Domain.Rules
+@using Kindergarten.Domain.Tuition
+@inject ChildService ChildService
+@inject EnrollmentService EnrollmentService
+@inject HealthService HealthService
+@inject TuitionService TuitionService
+@inject ISnackbar Snackbar
 
-<PageTitle>Thông tin của con</PageTitle>
+<PageTitle>Cổng thông tin phụ huynh - Quản lý nhà trẻ</PageTitle>
 
-<MudText Typo="Typo.h4" GutterBottom="true">Cổng thông tin Phụ huynh</MudText>
+<MudText Typo="Typo.h4" GutterBottom="true">Cổng Thông Tin Phụ Huynh</MudText>
 <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-4">
-    Tra cứu hồ sơ học tập, lịch sử kiểm tra sức khỏe 7 ngày gần nhất và chi tiết học phí tháng của con.
+    Chọn phụ huynh và hồ sơ của con để tra cứu thông tin lớp học, lịch sử sức khỏe 7 ngày gần nhất và chi tiết học phí tháng.
 </MudText>
 
-<MudAlert Severity="Severity.Info" Dense="true" Class="mb-4">
-    Giao diện đang hiển thị dữ liệu mẫu của phụ huynh. Khi dịch vụ tầng Application hoàn tất, dữ liệu sẽ được nạp theo hồ sơ thực tế.
-</MudAlert>
-
 <MudPaper Elevation="2" Class="pa-4 mb-4">
-    <MudGrid>
-        <MudItem xs="12" sm="6" md="4" Class="d-flex align-center">
-            <MudSelect @bind-Value="_selectedChildId" Label="Chọn hồ sơ con" Variant="Variant.Outlined" FullWidth="true">
-                @foreach (var child in _children)
+    <MudGrid Spacing="2">
+        <MudItem xs="12" sm="6" md="4">
+            <MudSelect T="string"
+                       Value="@_selectedParentId"
+                       ValueChanged="@OnParentChanged"
+                       Label="Chọn phụ huynh"
+                       Variant="Variant.Outlined">
+                @foreach (var parent in _parents)
                 {
-                    <MudSelectItem Value="@child.Id">@child.FullName (@child.ClassName)</MudSelectItem>
+                    <MudSelectItem T="string" Value="@parent.Id">@parent.Id - @parent.FullName (@parent.Phone)</MudSelectItem>
                 }
             </MudSelect>
+        </MudItem>
+
+        <MudItem xs="12" sm="6" md="4">
+            <MudSelect T="string"
+                       Value="@_selectedChildId"
+                       ValueChanged="@OnChildChanged"
+                       Label="Chọn con"
+                       Variant="Variant.Outlined"
+                       Disabled="@(AvailableChildren.Count == 0)">
+                @foreach (var child in AvailableChildren)
+                {
+                    <MudSelectItem T="string" Value="@child.Id">@child.FullName (@child.Id)</MudSelectItem>
+                }
+            </MudSelect>
+        </MudItem>
+
+        <MudItem xs="6" sm="6" md="2">
+            <MudSelect T="int"
+                       Value="@_selectedMonth"
+                       ValueChanged="@OnMonthChanged"
+                       Label="Tháng học phí"
+                       Variant="Variant.Outlined">
+                @for (int m = 1; m <= 12; m++)
+                {
+                    var monthValue = m;
+                    <MudSelectItem T="int" Value="@monthValue">Tháng @monthValue</MudSelectItem>
+                }
+            </MudSelect>
+        </MudItem>
+
+        <MudItem xs="6" sm="6" md="2">
+            <MudNumericField T="int"
+                             Value="@_selectedYear"
+                             ValueChanged="@OnYearChanged"
+                             Label="Năm"
+                             Variant="Variant.Outlined"
+                             Min="2020"
+                             Max="2100" />
         </MudItem>
     </MudGrid>
 </MudPaper>
 
-@if (SelectedChild is not null)
+@if (SelectedParent is null)
+{
+    <MudAlert Severity="Severity.Info">Chưa có dữ liệu phụ huynh trong hệ thống.</MudAlert>
+}
+else if (SelectedChild is null)
+{
+    <MudAlert Severity="Severity.Info">
+        Phụ huynh <strong>@SelectedParent.FullName</strong> hiện chưa có hồ sơ trẻ nào được liên kết.
+    </MudAlert>
+}
+else
 {
     <MudGrid Spacing="3">
-        <MudItem xs="12" md="5">
-            <MudPaper Elevation="2" Class="pa-4 mb-4">
-                <MudText Typo="Typo.h6" GutterBottom="true">Thông tin hồ sơ trẻ</MudText>
-                <MudList T="string" Dense="true">
-                    <MudListItem Icon="@Icons.Material.Filled.Badge">
-                        Mã hồ sơ: <strong>@SelectedChild.Id</strong>
-                    </MudListItem>
-                    <MudListItem Icon="@Icons.Material.Filled.Person">
-                        Họ tên trẻ: <strong>@SelectedChild.FullName</strong>
-                    </MudListItem>
-                    <MudListItem Icon="@Icons.Material.Filled.Cake">
-                        Ngày sinh: <strong>@SelectedChild.DateOfBirth.ToString("dd/MM/yyyy")</strong>
-                    </MudListItem>
-                    <MudListItem Icon="@Icons.Material.Filled.Class">
-                        Lớp / Khối: <strong>@SelectedChild.ClassName (@SelectedChild.Grade.ToVietnamese())</strong>
-                    </MudListItem>
-                    <MudListItem Icon="@Icons.Material.Filled.WarningAmber">
-                        Dị ứng: <strong>@(SelectedChild.Allergies.Count == 0 ? "Không ghi nhận" : string.Join(", ", SelectedChild.Allergies))</strong>
-                    </MudListItem>
-                </MudList>
-            </MudPaper>
+        <MudItem xs="12" md="6">
+            <MudPaper Elevation="2" Class="pa-4 h-100">
+                <MudText Typo="Typo.h6" GutterBottom="true">Thông tin hồ sơ của con</MudText>
+                <MudDivider Class="mb-3" />
 
-            <MudPaper Elevation="2" Class="pa-4">
-                <MudText Typo="Typo.h6" GutterBottom="true">Chi tiết học phí tháng @DateTime.Today.Month/@DateTime.Today.Year</MudText>
-                @{
-                    var baseFee = GradeRules.GetBaseTuition(SelectedChild.Grade);
-                    var mealFee = SelectedChild.MealDays * GradeRules.MealFeePerDay;
-                    var totalBeforeDiscount = baseFee + mealFee;
-                    var discountAmount = Math.Round(totalBeforeDiscount * SelectedChild.DiscountRate, 0);
-                    var finalAmount = totalBeforeDiscount - discountAmount;
-                }
-                <MudList T="string" Dense="true">
-                    <MudListItem>Học phí cơ bản (@SelectedChild.Grade.ToVietnamese()): <strong>@baseFee.ToString("N0") đ</strong></MudListItem>
-                    <MudListItem>Tiền ăn (@SelectedChild.MealDays ngày × @GradeRules.MealFeePerDay.ToString("N0") đ): <strong>@mealFee.ToString("N0") đ</strong></MudListItem>
-                    <MudListItem>Giảm trừ (@((SelectedChild.DiscountRate * 100).ToString("0"))%): <strong>-@discountAmount.ToString("N0") đ</strong></MudListItem>
-                    <MudDivider Class="my-2" />
-                    <MudListItem>
-                        <MudText Typo="Typo.subtitle1" Color="Color.Primary">
-                            Tổng cần thanh toán: <strong>@finalAmount.ToString("N0") đ</strong>
-                        </MudText>
-                    </MudListItem>
-                </MudList>
+                <MudText Typo="Typo.body1" Class="mb-1"><strong>Họ và tên:</strong> @SelectedChild.FullName (@SelectedChild.Id)</MudText>
+                <MudText Typo="Typo.body1" Class="mb-1"><strong>Ngày sinh:</strong> @SelectedChild.DateOfBirth.ToString("dd/MM/yyyy") (@SelectedChild.AgeInMonths tháng tuổi)</MudText>
+                <MudText Typo="Typo.body1" Class="mb-1"><strong>Giới tính:</strong> @(SelectedChild.Gender == Gender.Male ? "Nam" : "Nữ")</MudText>
+                <MudText Typo="Typo.body1" Class="mb-1"><strong>Lớp hiện tại:</strong> @FormatClassName(SelectedChild.ClassId)</MudText>
+                <MudText Typo="Typo.body1" Class="mb-1"><strong>Phụ huynh:</strong> @SelectedParent.FullName — SĐT: @SelectedParent.Phone</MudText>
+                <MudText Typo="Typo.body1" Class="mb-1"><strong>Địa chỉ:</strong> @SelectedParent.Address</MudText>
+                <MudText Typo="Typo.body1" Class="mb-1">
+                    <strong>Diện chính sách:</strong> @(SelectedChild.IsPolicyBeneficiary ? "Có" : "Không")
+                </MudText>
+                <MudText Typo="Typo.body1">
+                    <strong>Dị ứng thực phẩm:</strong>
+                    @(SelectedChild.Allergies.Count == 0 ? "Không có" : string.Join(", ", SelectedChild.Allergies))
+                </MudText>
             </MudPaper>
         </MudItem>
 
-        <MudItem xs="12" md="7">
+        <MudItem xs="12" md="6">
+            <MudPaper Elevation="2" Class="pa-4 h-100">
+                <MudText Typo="Typo.h6" GutterBottom="true">
+                    Chi tiết học phí tháng @_selectedMonth/@_selectedYear
+                </MudText>
+                <MudDivider Class="mb-3" />
+
+                @if (_tuition is null)
+                {
+                    <MudAlert Severity="Severity.Warning">Không tính được học phí cho tháng đã chọn.</MudAlert>
+                }
+                else
+                {
+                    <MudSimpleTable Dense="true" Bordered="true" Striped="true">
+                        <tbody>
+                            <tr>
+                                <td><strong>Học phí cơ bản theo khối</strong></td>
+                                <td class="text-right">@FormatMoney(_tuition.BaseFee)</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Số ngày đi học (có kiểm tra sức khỏe)</strong></td>
+                                <td class="text-right">@_daysAttended ngày</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Tiền ăn (@FormatMoney(GradeRules.MealFeePerDay)/ngày, không giảm trừ)</strong></td>
+                                <td class="text-right">@FormatMoney(_tuition.MealFee)</td>
+                            </tr>
+                            @foreach (var discount in _tuition.Discounts)
+                            {
+                                <tr>
+                                    <td>Giảm trừ: @discount.Name (@((discount.Rate * 100).ToString("0"))%)</td>
+                                    <td class="text-right">-@FormatMoney(discount.Amount)</td>
+                                </tr>
+                            }
+                            <tr>
+                                <td><strong>Tổng giảm trừ học phí cơ bản (@((_tuition.TotalRate * 100).ToString("0"))%)</strong></td>
+                                <td class="text-right">-@FormatMoney(_tuition.DiscountAmount)</td>
+                            </tr>
+                            <tr>
+                                <td><MudText Typo="Typo.subtitle1"><strong>Tổng phải đóng</strong></MudText></td>
+                                <td class="text-right">
+                                    <MudText Typo="Typo.subtitle1" Color="Color.Primary">
+                                        <strong>@FormatMoney(_tuition.Total)</strong>
+                                    </MudText>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </MudSimpleTable>
+                }
+            </MudPaper>
+        </MudItem>
+
+        <MudItem xs="12">
             <MudPaper Elevation="2" Class="pa-4">
-                <MudText Typo="Typo.h6" GutterBottom="true">Lịch sử sức khỏe 7 ngày gần nhất</MudText>
-                <MudTable Items="@SelectedChild.RecentHealthHistory" Hover="true" Striped="true" Dense="true">
-                    <HeaderContent>
-                        <MudTh>Ngày</MudTh>
-                        <MudTh>Thân nhiệt</MudTh>
-                        <MudTh>Cân nặng</MudTh>
-                        <MudTh>Trạng thái</MudTh>
-                        <MudTh>Ghi chú giáo viên</MudTh>
-                    </HeaderContent>
-                    <RowTemplate>
-                        <MudTd DataLabel="Ngày">@context.CheckDate.ToString("dd/MM/yyyy")</MudTd>
-                        <MudTd DataLabel="Thân nhiệt">@context.Temperature.ToString("0.0") °C</MudTd>
-                        <MudTd DataLabel="Cân nặng">@context.WeightKg.ToString("0.0") kg</MudTd>
-                        <MudTd DataLabel="Trạng thái">
-                            <MudChip T="string" Size="Size.Small" Color="@GetHealthColor(context.Status)">
-                                @GetHealthText(context.Status)
-                            </MudChip>
-                        </MudTd>
-                        <MudTd DataLabel="Ghi chú giáo viên">@context.Notes</MudTd>
-                    </RowTemplate>
-                </MudTable>
+                <MudText Typo="Typo.h6" GutterBottom="true">
+                    Lịch sử sức khỏe 7 ngày gần nhất của @SelectedChild.FullName
+                </MudText>
+
+                @if (_healthHistory.Count == 0)
+                {
+                    <MudText Typo="Typo.body2" Color="Color.Secondary">
+                        Chưa có phiếu kiểm tra sức khỏe nào trong 7 ngày gần nhất.
+                    </MudText>
+                }
+                else
+                {
+                    <MudTable Items="@_healthHistory" Hover="true" Striped="true" Dense="true" Bordered="true">
+                        <HeaderContent>
+                            <MudTh>Ngày kiểm tra</MudTh>
+                            <MudTh>Nhiệt độ (°C)</MudTh>
+                            <MudTh>Cân nặng (kg)</MudTh>
+                            <MudTh>Trạng thái</MudTh>
+                            <MudTh>Ghi chú</MudTh>
+                        </HeaderContent>
+                        <RowTemplate>
+                            <MudTd DataLabel="Ngày kiểm tra">@context.Date.ToString("dd/MM/yyyy")</MudTd>
+                            <MudTd DataLabel="Nhiệt độ (°C)">@context.Temperature.ToString("0.0") °C</MudTd>
+                            <MudTd DataLabel="Cân nặng (kg)">@context.Weight.ToString("0.0") kg</MudTd>
+                            <MudTd DataLabel="Trạng thái">
+                                <MudChip T="string" Size="Size.Small" Color="@GetHealthColor(context.Status)">
+                                    @GetHealthStatusText(context.Status)
+                                </MudChip>
+                            </MudTd>
+                            <MudTd DataLabel="Ghi chú">@(string.IsNullOrWhiteSpace(context.Note) ? "—" : context.Note)</MudTd>
+                        </RowTemplate>
+                    </MudTable>
+                }
             </MudPaper>
         </MudItem>
     </MudGrid>
 }
 
 @code {
-    private sealed record HealthHistoryRow(DateOnly CheckDate, decimal Temperature, decimal WeightKg, HealthStatus Status, string Notes);
+    private static readonly CultureInfo _viCulture = CultureInfo.GetCultureInfo("vi-VN");
 
-    private sealed class ParentChildSummary
-    {
-        public string Id { get; init; } = string.Empty;
-        public string FullName { get; init; } = string.Empty;
-        public DateOnly DateOfBirth { get; init; }
-        public string ClassName { get; init; } = string.Empty;
-        public Grade Grade { get; init; }
-        public List<string> Allergies { get; init; } = [];
-        public int MealDays { get; init; }
-        public decimal DiscountRate { get; init; }
-        public List<HealthHistoryRow> RecentHealthHistory { get; init; } = [];
-    }
+    private List<Parent> _parents = [];
+    private Dictionary<string, string> _classNamesById = new();
 
-    private readonly List<ParentChildSummary> _children = [];
-    private string _selectedChildId = "HS001";
+    private string _selectedParentId = string.Empty;
+    private string _selectedChildId = string.Empty;
+    private int _selectedMonth = DateTime.Today.Month;
+    private int _selectedYear = DateTime.Today.Year;
 
-    private ParentChildSummary? SelectedChild => _children.FirstOrDefault(c => c.Id == _selectedChildId);
+    private List<DailyHealthCheck> _healthHistory = [];
+    private TuitionBreakdown? _tuition;
+    private int _daysAttended;
+
+    private Parent? SelectedParent
+        => _parents.FirstOrDefault(p => p.Id == _selectedParentId);
+
+    private IReadOnlyList<ChildProfile> AvailableChildren
+        => SelectedParent?.Children ?? [];
+
+    private ChildProfile? SelectedChild
+        => AvailableChildren.FirstOrDefault(c => c.Id == _selectedChildId);
 
     /// <summary>
-    /// Khởi tạo dữ liệu mẫu về con, lịch sử sức khỏe 7 ngày và học phí cho phụ huynh tra cứu.
+    /// Nạp danh sách phụ huynh, ánh xạ tên lớp và dữ liệu ban đầu của con.
     /// </summary>
     protected override void OnInitialized()
     {
-        var today = DateOnly.FromDateTime(DateTime.Today);
-        _children.AddRange(
-        [
-            new ParentChildSummary
-            {
-                Id = "HS001",
-                FullName = "Trần Minh Anh",
-                DateOfBirth = today.AddYears(-3),
-                ClassName = "Mầm 1",
-                Grade = Grade.Mam,
-                Allergies = ["đậu phộng"],
-                MealDays = 22,
-                DiscountRate = 0.20m,
-                RecentHealthHistory =
-                [
-                    new(today, 36.6m, 15.2m, HealthStatus.Normal, "Ăn hết suất, ngủ ngon"),
-                    new(today.AddDays(-1), 36.5m, 15.2m, HealthStatus.Normal, "Bình thường"),
-                    new(today.AddDays(-2), 36.8m, 15.1m, HealthStatus.Normal, "Vui vẻ, tham gia hoạt động tốt")
-                ]
-            },
-            new ParentChildSummary
-            {
-                Id = "HS004",
-                FullName = "Trần Gia Huy",
-                DateOfBirth = today.AddYears(-5),
-                ClassName = "Lá 1",
-                Grade = Grade.La,
-                Allergies = [],
-                MealDays = 21,
-                DiscountRate = 0.20m,
-                RecentHealthHistory =
-                [
-                    new(today, 36.7m, 19.4m, HealthStatus.Normal, "Bình thường"),
-                    new(today.AddDays(-1), 37.6m, 19.3m, HealthStatus.Fever, "Ấm người buổi chiều, đã báo gia đình")
-                ]
-            }
-        ]);
+        _parents = ChildService.GetParents().ToList();
+        _classNamesById = EnrollmentService.GetClasses()
+            .ToDictionary(c => c.Id, c => $"{c.Name} ({c.Grade.ToVietnamese()})");
+
+        if (_parents.Count > 0)
+        {
+            _selectedParentId = _parents[0].Id;
+            _selectedChildId = AvailableChildren.FirstOrDefault()?.Id ?? string.Empty;
+            ReloadChildPortalData();
+        }
     }
 
-    private static string GetHealthText(HealthStatus status) => status switch
+    /// <summary>
+    /// Đổi phụ huynh được chọn và tự động chọn người con đầu tiên của phụ huynh đó.
+    /// </summary>
+    /// <param name="parentId">Mã phụ huynh mới.</param>
+    private void OnParentChanged(string parentId)
+    {
+        _selectedParentId = parentId;
+        _selectedChildId = AvailableChildren.FirstOrDefault()?.Id ?? string.Empty;
+        ReloadChildPortalData();
+    }
+
+    /// <summary>
+    /// Tải lại sức khỏe và học phí khi đổi người con được chọn.
+    /// </summary>
+    /// <param name="childId">Mã trẻ mới.</param>
+    private void OnChildChanged(string childId)
+    {
+        _selectedChildId = childId;
+        ReloadChildPortalData();
+    }
+
+    /// <summary>
+    /// Tính lại học phí khi đổi tháng.
+    /// </summary>
+    /// <param name="month">Tháng mới.</param>
+    private void OnMonthChanged(int month)
+    {
+        _selectedMonth = month;
+        ReloadTuition();
+    }
+
+    /// <summary>
+    /// Tính lại học phí khi đổi năm.
+    /// </summary>
+    /// <param name="year">Năm mới.</param>
+    private void OnYearChanged(int year)
+    {
+        _selectedYear = year;
+        ReloadTuition();
+    }
+
+    /// <summary>
+    /// Tải lại đồng thời lịch sử sức khỏe 7 ngày và bảng tính học phí của trẻ đang chọn.
+    /// </summary>
+    private void ReloadChildPortalData()
+    {
+        _healthHistory = [];
+        _tuition = null;
+        _daysAttended = 0;
+
+        if (SelectedChild is null)
+        {
+            return;
+        }
+
+        try
+        {
+            _healthHistory = HealthService.GetHistory(SelectedChild.Id, 7).ToList();
+        }
+        catch (Exception ex) when (ex is DomainException or ArgumentException)
+        {
+            Snackbar.Add(ex.ToUserMessage(), Severity.Error);
+        }
+
+        ReloadTuition();
+    }
+
+    /// <summary>
+    /// Tính học phí tháng qua TuitionService.
+    /// </summary>
+    private void ReloadTuition()
+    {
+        _tuition = null;
+        _daysAttended = 0;
+
+        if (SelectedChild is null)
+        {
+            return;
+        }
+
+        try
+        {
+            _daysAttended = TuitionService.CountDaysAttended(SelectedChild.Id, _selectedYear, _selectedMonth);
+            _tuition = TuitionService.Calculate(SelectedChild.Id, _selectedYear, _selectedMonth);
+        }
+        catch (Exception ex) when (ex is DomainException or ArgumentException)
+        {
+            Snackbar.Add(ex.ToUserMessage(), Severity.Error);
+        }
+    }
+
+    private string FormatClassName(string? classId)
+        => string.IsNullOrWhiteSpace(classId)
+            ? "Chưa xếp lớp"
+            : _classNamesById.GetValueOrDefault(classId, classId);
+
+    private static string FormatMoney(decimal amount)
+        => string.Format(_viCulture, "{0:N0} đ", amount);
+
+    private static string GetHealthStatusText(HealthStatus status) => status switch
     {
         HealthStatus.Fever => "Sốt",
-        HealthStatus.NeedPickup => "Sốt cao — cần đón",
+        HealthStatus.NeedPickup => "Cần đón về",
         _ => "Bình thường"
     };
 
