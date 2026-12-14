@@ -24,45 +24,45 @@ Tạo nhánh mới từ `main`: `git checkout -b feature/noi-service`. Nên làm
 
 ### 1.1. Trẻ & Phụ huynh: `Children.razor`
 Dùng `ChildService`.
-- [ ] Danh sách và tìm kiếm dùng `GetChildren(keyword)`; thêm, sửa dùng `AddChild`, `UpdateChild`
-- [ ] Bỏ ô nhập mã, hệ thống tự sinh `TR001`
-- [ ] Chọn phụ huynh có sẵn từ `GetParents()`. Hiện mỗi lần thêm trẻ lại tạo phụ huynh mới, nên anh chị em không được giảm học phí (**sai BR08**)
-- [ ] Khi sửa trẻ, khóa ô ngày sinh, giới tính và phụ huynh (Domain không cho đổi)
-- [ ] Thêm tab Phụ huynh: bảng, số con, thêm và sửa (UC02)
-- [ ] Thêm cột ngày sinh và lớp vào bảng trẻ
+- [X] Danh sách và tìm kiếm dùng `GetChildren(keyword)`; thêm, sửa dùng `AddChild`, `UpdateChild`
+- [X] Bỏ ô nhập mã, hệ thống tự sinh `TR001`
+- [X] Chọn phụ huynh có sẵn từ `GetParents()`. Hiện mỗi lần thêm trẻ lại tạo phụ huynh mới, nên anh chị em không được giảm học phí (**sai BR08**)
+- [X] Khi sửa trẻ, khóa ô ngày sinh, giới tính và phụ huynh (Domain không cho đổi)
+- [X] Thêm tab Phụ huynh: bảng, số con, thêm và sửa (UC02)
+- [X] Thêm cột ngày sinh và lớp vào bảng trẻ
 
 ### 1.2. Sức khỏe: `Health.razor`
 Dùng `HealthService`, `EnrollmentService`.
-- [ ] Chọn lớp (`GetClasses()`) và ngày, hiện các trẻ trong lớp để nhập
-- [ ] Lưu bằng `Record(...)`, đọc bằng `GetChecks(classId, date)`
-- [ ] Xóa `ClassifyPreviewStatus`, dùng `check.Status`. Hiện nhập 50°C vẫn lưu được (**sai BR05**)
-- [ ] Nhiệt độ và cân nặng đổi từ `decimal` sang `double`
-- [ ] Đăng ký `FeverDetected` trong `OnInitialized`, hủy trong `Dispose`; handler gọi `InvokeAsync(StateHasChanged)`
-- [ ] Tô vàng trẻ sốt, tô đỏ trẻ cần đón về
-- [ ] Xem lịch sử 7 ngày bằng `GetHistory(childId, 7)`
+- [X] Chọn lớp (`GetClasses()`) và ngày, hiện các trẻ trong lớp để nhập
+- [X]  Lưu bằng `Record(...)`, đọc bằng `GetChecks(classId, date)`
+- [X] Xóa `ClassifyPreviewStatus`, dùng `check.Status`. Hiện nhập 50°C vẫn lưu được (**sai BR05**)
+- [X] Nhiệt độ và cân nặng đổi từ `decimal` sang `double`
+- [X] Đăng ký `FeverDetected` trong `OnInitialized`, hủy trong `Dispose`; handler gọi `InvokeAsync(StateHasChanged)`
+- [X] Tô vàng trẻ sốt, tô đỏ trẻ cần đón về
+- [X] Xem lịch sử 7 ngày bằng `GetHistory(childId, 7)`
 
 ### 1.3. Thực đơn: `Menu.razor`
 Dùng `MenuService`, `EnrollmentService`.
-- [ ] Đổi ngày thì tải lại bằng `GetMenu(date)`
-- [ ] Thêm, xóa món bằng `AddDish`, `RemoveDish`. Hiện thêm được món trùng tên trong một bữa (**sai BR06**)
-- [ ] Thêm ô năng lượng (kcal)
-- [ ] Thêm ô chọn lớp, cảnh báo lấy từ `GetAllergyWarnings(date, classId)`
+- [X] Đổi ngày thì tải lại bằng `GetMenu(date)`
+- [X] Thêm, xóa món bằng `AddDish`, `RemoveDish`. Hiện thêm được món trùng tên trong một bữa (**sai BR06**)
+- [X] Thêm ô năng lượng (kcal)
+- [X] Thêm ô chọn lớp, cảnh báo lấy từ `GetAllergyWarnings(date, classId)`
 
 ### 1.4. Phụ huynh: `ParentPortal.razor`
 Dùng `ChildService`, `EnrollmentService`, `HealthService`, `TuitionService`.
-- [ ] Chọn phụ huynh trước, rồi chọn con
-- [ ] Học phí dùng `Calculate(childId, year, month)`, xóa công thức tự viết. Hiện đang giảm cả tiền ăn (**sai BR09**)
-- [ ] Lịch sử sức khỏe dùng `GetHistory(childId, 7)`
+- [X] Chọn phụ huynh trước, rồi chọn con
+- [X] Học phí dùng `Calculate(childId, year, month)`, xóa công thức tự viết. Hiện đang giảm cả tiền ăn (**sai BR09**)
+- [X] Lịch sử sức khỏe dùng `GetHistory(childId, 7)`
 
 ### 1.5. Tổng quan: `Dashboard.razor`
 Dùng `DashboardService`, `HealthService`, `EnrollmentService`.
-- [ ] 4 thẻ số liệu từ `GetSummary()`, đổi thẻ "Thực đơn hôm nay" thành "Lớp đã đủ sĩ số"
-- [ ] Trẻ sốt hôm nay từ `GetFeverToday()`
-- [ ] Bảng sĩ số lớp từ `GetClasses()`, dùng `Capacity` và `IsFull` có sẵn
+- [X] 4 thẻ số liệu từ `GetSummary()`, đổi thẻ "Thực đơn hôm nay" thành "Lớp đã đủ sĩ số"
+- [X] Trẻ sốt hôm nay từ `GetFeverToday()`
+- [X] Bảng sĩ số lớp từ `GetClasses()`, dùng `Capacity` và `IsFull` có sẵn
 
 ### 1.6. Sửa nhỏ
-- [ ] Tách `UserRole` ra file riêng, đổi header trong `RoleState.cs` theo mẫu chung
-- [ ] Xóa `NavMenu.razor.css` vì không còn dùng
+- [X] Tách `UserRole` ra file riêng, đổi header trong `RoleState.cs` theo mẫu chung
+- [X] Xóa `NavMenu.razor.css` vì không còn dùng
 
 **Xong khi:** `dotnet build` không cảnh báo, `dotnet test` đạt, đã thử nhập sai, đã mở Pull Request vào `main`.
 
@@ -88,4 +88,5 @@ Thêm dòng mới ở cuối bảng. Trạng thái: `Chờ` hoặc `Xong`.
 
 | Ngày | Từ → Đến | Nội dung | Trả lời | Trạng thái |
 |---|---|---|---|---|
-| 11/12 | Huy → Kha | Xem mục 1, thấy chỗ nào chưa rõ hoặc không kịp thì ghi vào đây | | Chờ |
+| 11/12 | Huy → Kha | Xem mục 1, thấy chỗ nào chưa rõ hoặc không kịp thì ghi vào đây | | Xong |
+| 14/12 | Kha → Huy | Đã hoàn thành toàn bộ mục 1 trên nhánh `feature/noi-service` (commit `<ma_commit>`), build/test đạt và đã mở PR vào `main` | | Chờ |
