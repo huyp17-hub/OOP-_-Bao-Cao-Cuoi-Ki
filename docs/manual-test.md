@@ -2,7 +2,7 @@
 
 Ngày chạy: 14/12/2026. Chạy web với database mới (dữ liệu mẫu ban đầu), lần lượt đóng vai từng actor. Các thao tác được chạy bằng script Playwright điều khiển trình duyệt Edge, giống người dùng bấm và nhập. Kết quả ghi lại nguyên văn thông báo trên màn hình.
 
-Kết quả: **18/18 bước đạt**.
+Kết quả: **19/19 bước đạt**.
 
 | # | Use case | Thao tác | Kết quả mong đợi | Kết quả thực tế | Đánh giá |
 |---|---|---|---|---|---|
