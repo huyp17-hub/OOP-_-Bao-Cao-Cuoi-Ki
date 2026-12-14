@@ -7,3 +7,4 @@
 | 11/12/2026 | Nhờ Claude Code viết repository, service và DI (Ngày 3) | Code và test | Đã chạy build và test |
 | 13/12/2026 | Nhờ Claude Code viết trang Lớp học, Học phí và tài liệu phân tích | Code và nội dung | Đã chạy build, test và mở thử trang |
 | 14/12/2026 | Hỏi cách nối 5 trang giao diện MudBlazor (`Children`, `Health`, `Menu`, `ParentPortal`, `Dashboard`) với các service tầng `Application` (`ChildService`, `EnrollmentService`, `HealthService`, `MenuService`, `TuitionService`, `DashboardService`) và tách `UserRole` | Gợi ý cách gọi service, đăng ký/hủy sự kiện `FeverDetected`, xử lý ngoại lệ `DomainException` bằng `Snackbar`, và cập nhật thuộc tính `MudTabs` | Đã chạy build, test |
+| 14/12/2026 | Nhờ Claude Code review và gộp nhánh của Kha, viết kịch bản kiểm thử, sơ đồ, README và bản nháp báo cáo | Code, sơ đồ và nội dung | Đã chạy build, test, kiểm thử trên trình duyệt và đọc lại báo cáo |
