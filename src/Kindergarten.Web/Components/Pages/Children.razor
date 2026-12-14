@@ -23,7 +23,9 @@ Họ tên: Phạm Nam Kha
         <MudPaper Elevation="1" Class="pa-4 mb-4">
             <MudGrid Spacing="2">
                 <MudItem xs="12" sm="6" md="4">
-                    <MudTextField @bind-Value="_searchText"
+                    <MudTextField T="string"
+                                  Value="@_searchText"
+                                  ValueChanged="@OnSearchChanged"
                                   Label="Tìm kiếm theo tên hoặc mã trẻ"
                                   Variant="Variant.Outlined"
                                   Immediate="true"
@@ -107,7 +109,7 @@ Họ tên: Phạm Nam Kha
         }
 
         <MudPaper Elevation="2" Class="pa-4">
-            <MudTable Items="@FilteredChildren" Hover="true" Striped="true" Dense="true" Bordered="true">
+            <MudTable Items="@_children" Hover="true" Striped="true" Dense="true" Bordered="true">
                 <HeaderContent>
                     <MudTh>Mã trẻ</MudTh>
                     <MudTh>Họ và tên</MudTh>
@@ -237,19 +239,6 @@ Họ tên: Phạm Nam Kha
     private string _parentPhone = string.Empty;
     private string _parentAddress = string.Empty;
 
-    private IEnumerable<ChildProfile> FilteredChildren
-    {
-        get
-        {
-            var query = ChildService.GetChildren(_searchText);
-            return string.IsNullOrWhiteSpace(_searchText)
-                ? query
-                : query.Where(c => c.FullName.Contains(_searchText.Trim(), StringComparison.OrdinalIgnoreCase)
-                                || c.Id.Contains(_searchText.Trim(), StringComparison.OrdinalIgnoreCase)
-                                || c.Parent.FullName.Contains(_searchText.Trim(), StringComparison.OrdinalIgnoreCase));
-        }
-    }
-
     /// <summary>
     /// Nạp danh sách trẻ, phụ huynh và lớp học từ tầng Application khi khởi tạo trang.
     /// </summary>
@@ -264,7 +253,7 @@ Họ tên: Phạm Nam Kha
     private void ReloadData()
     {
         _parents = ChildService.GetParents().ToList();
-        _children = ChildService.GetChildren().ToList();
+        _children = ChildService.GetChildren(_searchText).ToList();
         _classNamesById = EnrollmentService.GetClasses().ToDictionary(c => c.Id, c => $"{c.Name} ({c.Grade.ToVietnamese()})");
 
         if (string.IsNullOrWhiteSpace(_selectedParentId) && _parents.Count > 0)
@@ -278,7 +267,17 @@ Họ tên: Phạm Nam Kha
     /// </summary>
     private void ResetSearch()
     {
-        _searchText = string.Empty;
+        OnSearchChanged(string.Empty);
+    }
+
+    /// <summary>
+    /// Lọc danh sách trẻ theo từ khóa qua ChildService.
+    /// </summary>
+    /// <param name="keyword">Từ khóa tìm theo tên hoặc mã trẻ.</param>
+    private void OnSearchChanged(string keyword)
+    {
+        _searchText = keyword ?? string.Empty;
+        _children = ChildService.GetChildren(_searchText).ToList();
     }
 
     /// <summary>
@@ -367,7 +366,7 @@ Họ tên: Phạm Nam Kha
         }
         catch (Exception ex) when (ex is DomainException or ArgumentException)
         {
-            Snackbar.Add(ex.Message, Severity.Error);
+            Snackbar.Add(ex.ToUserMessage(), Severity.Error);
         }
     }
 
@@ -431,7 +430,7 @@ Họ tên: Phạm Nam Kha
         }
         catch (Exception ex) when (ex is DomainException or ArgumentException)
         {
-            Snackbar.Add(ex.Message, Severity.Error);
+            Snackbar.Add(ex.ToUserMessage(), Severity.Error);
         }
     }
 

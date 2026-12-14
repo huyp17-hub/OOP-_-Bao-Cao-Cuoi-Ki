@@ -8,6 +8,7 @@ Họ tên: Phạm Nam Kha
 @using Kindergarten.Domain.Entities
 @using Kindergarten.Domain.Enums
 @using Kindergarten.Domain.Exceptions
+@using Kindergarten.Domain.Rules
 @using Kindergarten.Domain.Tuition
 @inject ChildService ChildService
 @inject EnrollmentService EnrollmentService
@@ -102,7 +103,7 @@ else
                 <MudText Typo="Typo.body1" Class="mb-1"><strong>Phụ huynh:</strong> @SelectedParent.FullName — SĐT: @SelectedParent.Phone</MudText>
                 <MudText Typo="Typo.body1" Class="mb-1"><strong>Địa chỉ:</strong> @SelectedParent.Address</MudText>
                 <MudText Typo="Typo.body1" Class="mb-1">
-                    <strong>Diện chính sách:</strong> @(SelectedChild.IsPolicyBeneficiary ? "Có (giảm 50% học phí cơ bản)" : "Không")
+                    <strong>Diện chính sách:</strong> @(SelectedChild.IsPolicyBeneficiary ? "Có" : "Không")
                 </MudText>
                 <MudText Typo="Typo.body1">
                     <strong>Dị ứng thực phẩm:</strong>
@@ -135,7 +136,7 @@ else
                                 <td class="text-right">@_daysAttended ngày</td>
                             </tr>
                             <tr>
-                                <td><strong>Tiền ăn (35.000 đ/ngày, không giảm trừ)</strong></td>
+                                <td><strong>Tiền ăn (@FormatMoney(GradeRules.MealFeePerDay)/ngày, không giảm trừ)</strong></td>
                                 <td class="text-right">@FormatMoney(_tuition.MealFee)</td>
                             </tr>
                             @foreach (var discount in _tuition.Discounts)
@@ -146,7 +147,7 @@ else
                                 </tr>
                             }
                             <tr>
-                                <td><strong>Tổng giảm trừ học phí cơ bản (tối đa 70%)</strong></td>
+                                <td><strong>Tổng giảm trừ học phí cơ bản (@((_tuition.TotalRate * 100).ToString("0"))%)</strong></td>
                                 <td class="text-right">-@FormatMoney(_tuition.DiscountAmount)</td>
                             </tr>
                             <tr>
@@ -305,7 +306,7 @@ else
         }
         catch (Exception ex) when (ex is DomainException or ArgumentException)
         {
-            Snackbar.Add(ex.Message, Severity.Error);
+            Snackbar.Add(ex.ToUserMessage(), Severity.Error);
         }
 
         ReloadTuition();
@@ -331,7 +332,7 @@ else
         }
         catch (Exception ex) when (ex is DomainException or ArgumentException)
         {
-            Snackbar.Add(ex.Message, Severity.Error);
+            Snackbar.Add(ex.ToUserMessage(), Severity.Error);
         }
     }
 

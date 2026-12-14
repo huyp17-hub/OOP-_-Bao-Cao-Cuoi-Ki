@@ -188,8 +188,8 @@ else
 @code {
     private sealed class HealthCheckInputRow
     {
-        public double Temperature { get; set; } = 36.5;
-        public double Weight { get; set; } = 15.0;
+        public double? Temperature { get; set; }
+        public double? Weight { get; set; }
         public string Note { get; set; } = string.Empty;
     }
 
@@ -241,6 +241,7 @@ else
     private void OnDateChanged(DateTime? newDate)
     {
         _selectedDateTime = newDate ?? DateTime.Today;
+        _recentFeverAlerts.Clear();
         ReloadClassChecks();
     }
 
@@ -272,15 +273,15 @@ else
                 }
                 else
                 {
-                    input.Temperature = 36.5;
-                    input.Weight = 15.0;
+                    input.Temperature = null;
+                    input.Weight = null;
                     input.Note = string.Empty;
                 }
             }
         }
         catch (Exception ex) when (ex is DomainException or ArgumentException)
         {
-            Snackbar.Add(ex.Message, Severity.Error);
+            Snackbar.Add(ex.ToUserMessage(), Severity.Error);
         }
     }
 
@@ -293,11 +294,17 @@ else
         try
         {
             var input = GetOrCreateInput(child.Id);
+            if (input.Temperature is null || input.Weight is null)
+            {
+                Snackbar.Add($"Vui lòng nhập nhiệt độ và cân nặng cho {child.FullName}.", Severity.Warning);
+                return;
+            }
+
             var recorded = HealthService.Record(
                 child.Id,
                 SelectedDate,
-                input.Temperature,
-                input.Weight,
+                input.Temperature.Value,
+                input.Weight.Value,
                 string.IsNullOrWhiteSpace(input.Note) ? null : input.Note.Trim());
 
             _checksByChildId[child.Id] = recorded;
@@ -311,7 +318,7 @@ else
         }
         catch (Exception ex) when (ex is DomainException or ArgumentException)
         {
-            Snackbar.Add(ex.Message, Severity.Error);
+            Snackbar.Add(ex.ToUserMessage(), Severity.Error);
         }
     }
 
@@ -328,7 +335,7 @@ else
         }
         catch (Exception ex) when (ex is DomainException or ArgumentException)
         {
-            Snackbar.Add(ex.Message, Severity.Error);
+            Snackbar.Add(ex.ToUserMessage(), Severity.Error);
         }
     }
 
@@ -346,12 +353,25 @@ else
     /// </summary>
     /// <param name="sender">Nguồn phát sự kiện.</param>
     /// <param name="args">Thông tin trẻ sốt và phiếu kiểm tra.</param>
+    /// <remarks>
+    /// HealthService dùng chung cho mọi phiên, nên event có thể đến từ trang của người khác.
+    /// Mọi thay đổi trạng thái đều chạy trong InvokeAsync để về đúng luồng giao diện của phiên này,
+    /// và chỉ hiện cảnh báo của lớp, ngày đang xem.
+    /// </remarks>
     private void HandleFeverDetected(object? sender, FeverDetectedEventArgs args)
     {
-        _recentFeverAlerts.RemoveAll(a => a.Child.Id == args.Child.Id && a.Check.Date == args.Check.Date);
-        _recentFeverAlerts.Insert(0, args);
-        Snackbar.Add($"Cảnh báo sốt: {args.Child.FullName} ({args.Check.Temperature:0.0} °C) - {GetHealthStatusText(args.Status)}", Severity.Warning);
-        _ = InvokeAsync(StateHasChanged);
+        _ = InvokeAsync(() =>
+        {
+            if (args.Child.ClassId != _selectedClassId || args.Check.Date != SelectedDate)
+            {
+                return;
+            }
+
+            _recentFeverAlerts.RemoveAll(a => a.Child.Id == args.Child.Id && a.Check.Date == args.Check.Date);
+            _recentFeverAlerts.Insert(0, args);
+            Snackbar.Add($"Cảnh báo sốt: {args.Child.FullName} ({args.Check.Temperature:0.0} °C) - {GetHealthStatusText(args.Status)}", Severity.Warning);
+            StateHasChanged();
+        });
     }
 
     private HealthCheckInputRow GetOrCreateInput(string childId)
