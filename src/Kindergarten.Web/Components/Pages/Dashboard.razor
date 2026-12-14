@@ -154,7 +154,7 @@ Họ tên: Phạm Nam Kha
         }
         catch (Exception ex) when (ex is DomainException or ArgumentException)
         {
-            Snackbar.Add(ex.Message, Severity.Error);
+            Snackbar.Add(ex.ToUserMessage(), Severity.Error);
         }
     }
 }

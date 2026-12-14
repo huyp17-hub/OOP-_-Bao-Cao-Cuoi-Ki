@@ -269,7 +269,7 @@ Họ tên:       Phạm Quốc Huy
         }
         catch (Exception ex) when (ex is DomainException or ArgumentException or KeyNotFoundException)
         {
-            Snackbar.Add(ex.Message, Severity.Error);
+            Snackbar.Add(ex.ToUserMessage(), Severity.Error);
         }
         Reload();
     }
