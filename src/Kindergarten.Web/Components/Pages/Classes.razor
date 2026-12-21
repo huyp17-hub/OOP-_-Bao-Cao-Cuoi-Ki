@@ -9,6 +9,7 @@ Họ tên:       Phạm Quốc Huy
 @using Kindergarten.Domain.Exceptions
 @using Kindergarten.Domain.Rules
 @inject EnrollmentService EnrollmentService
+@inject AttendanceService AttendanceService
 @inject ISnackbar Snackbar
 
 <PageTitle>Lớp học</PageTitle>
@@ -23,6 +24,8 @@ Họ tên:       Phạm Quốc Huy
     <MudStack Row="true">
         <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
                    OnClick="OpenAddClass">Thêm lớp</MudButton>
+        <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
+                   OnClick="OpenAddTeacher">Thêm giáo viên</MudButton>
         <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.PersonAdd"
                    OnClick="OpenEnroll">Xếp trẻ vào lớp</MudButton>
     </MudStack>
@@ -67,6 +70,18 @@ Họ tên:       Phạm Quốc Huy
 {
     <MudPaper Elevation="1" Class="pa-4">
         <MudText Typo="Typo.h6" Class="mb-2">Danh sách trẻ lớp @current.Name</MudText>
+        <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-2">
+            <div style="width: 320px">
+                <MudSelect T="string" Label="Giáo viên chủ nhiệm" Value="@current.HomeroomTeacher?.Id"
+                           ValueChanged="@(teacherId => AssignTeacher(current, teacherId))" Margin="Margin.Dense" Variant="Variant.Outlined">
+                    @foreach (var teacher in _teachers)
+                    {
+                        <MudSelectItem Value="@teacher.Id">@teacher.FullName</MudSelectItem>
+                    }
+                </MudSelect>
+            </div>
+            <MudText Typo="Typo.body2" Color="Color.Secondary">@(current.HomeroomTeacher?.GetInfo() ?? "Chưa phân công giáo viên trong danh sách")</MudText>
+        </MudStack>
         <MudTable Items="current.Children" Dense="true" Hover="true">
             <NoRecordsContent>
                 <MudText>Lớp chưa có trẻ nào.</MudText>
@@ -77,6 +92,7 @@ Họ tên:       Phạm Quốc Huy
                 <MudTh>Ngày sinh</MudTh>
                 <MudTh>Tuổi (tháng)</MudTh>
                 <MudTh>Dị ứng</MudTh>
+                <MudTh>Điểm danh hôm nay</MudTh>
                 <MudTh></MudTh>
             </HeaderContent>
             <RowTemplate>
@@ -89,6 +105,18 @@ Họ tên:       Phạm Quốc Huy
                     {
                         <MudChip T="string" Size="Size.Small" Color="Color.Warning">@allergy</MudChip>
                     }
+                </MudTd>
+                <MudTd>
+                    @if (_attendance.GetValueOrDefault(context.Id) is { } record)
+                    {
+                        <MudChip T="string" Size="Size.Small" Color="@(record.IsPresent ? Color.Success : Color.Default)">
+                            @(record.IsPresent ? "Có mặt" : record.Reason is null ? "Vắng" : $"Vắng: {record.Reason}")
+                        </MudChip>
+                    }
+                    <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Success"
+                               OnClick="() => MarkPresent(context)">Có mặt</MudButton>
+                    <MudButton Size="Size.Small" Variant="Variant.Text"
+                               OnClick="() => OpenAbsent(context)">Vắng</MudButton>
                 </MudTd>
                 <MudTd Style="text-align: right">
                     <MudButton Size="Size.Small" Color="Color.Error" Variant="Variant.Text"
@@ -157,6 +185,36 @@ Họ tên:       Phạm Quốc Huy
     </DialogActions>
 </MudDialog>
 
+@* Dialog thêm giáo viên *@
+<MudDialog @bind-Visible="_teacherOpen" Options="_dialogOptions">
+    <TitleContent>
+        <MudText Typo="Typo.h6">Thêm giáo viên</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudTextField @bind-Value="_teacherName" Label="Họ tên" Variant="Variant.Outlined" Class="mb-3" />
+        <MudTextField @bind-Value="_teacherQualification" Label="Trình độ" Variant="Variant.Outlined" Class="mb-3" />
+        <MudTextField @bind-Value="_teacherPhone" Label="Số điện thoại" Variant="Variant.Outlined" />
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => _teacherOpen = false">Hủy</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="AddTeacher">Lưu</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@* Dialog ghi lý do vắng *@
+<MudDialog @bind-Visible="_absentOpen" Options="_dialogOptions">
+    <TitleContent>
+        <MudText Typo="Typo.h6">Vắng hôm nay: @_absentChild?.FullName</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudTextField @bind-Value="_absentReason" Label="Lý do (có thể bỏ trống)" Variant="Variant.Outlined" />
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => _absentOpen = false">Hủy</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="MarkAbsent">Lưu</MudButton>
+    </DialogActions>
+</MudDialog>
+
 @code {
     private readonly DialogOptions _dialogOptions = new() { MaxWidth = MaxWidth.Small, FullWidth = true };
 
@@ -175,22 +233,84 @@ Họ tên:       Phạm Quốc Huy
     private Grade _newGrade = Grade.Mam;
     private string _newTeacher = "";
 
+    private IReadOnlyList<Teacher> _teachers = [];
+    private bool _teacherOpen;
+    private string _teacherName = "";
+    private string _teacherQualification = "";
+    private string _teacherPhone = "";
+
+    private Dictionary<string, AttendanceRecord> _attendance = [];
+    private bool _absentOpen;
+    private ChildProfile? _absentChild;
+    private string _absentReason = "";
+
     private KindergartenClass? SelectedClass => _classes.FirstOrDefault(c => c.Id == _selectedClassId);
 
     /// <summary>Tải danh sách lớp khi mở trang, chọn sẵn lớp đầu tiên.</summary>
     protected override void OnInitialized()
     {
+        _selectedClassId = EnrollmentService.GetClasses().FirstOrDefault()?.Id;
         Reload();
-        _selectedClassId = _classes.FirstOrDefault()?.Id;
     }
 
     private void Reload()
     {
         _classes = EnrollmentService.GetClasses();
         _unassigned = EnrollmentService.GetUnassignedChildren();
+        _teachers = EnrollmentService.GetTeachers();
+        _attendance = _selectedClassId is null
+            ? []
+            : AttendanceService.GetRecords(_selectedClassId, DateOnly.FromDateTime(DateTime.Today)).ToDictionary(r => r.ChildId);
     }
 
-    private void SelectClass(string classId) => _selectedClassId = classId;
+    private void SelectClass(string classId)
+    {
+        _selectedClassId = classId;
+        Reload();
+    }
+
+    private void AssignTeacher(KindergartenClass kindergartenClass, string? teacherId)
+    {
+        if (teacherId is not null)
+            Run(() => EnrollmentService.AssignTeacher(kindergartenClass.Id, teacherId), "Đã phân công giáo viên chủ nhiệm.");
+    }
+
+    private void OpenAddTeacher()
+    {
+        _teacherName = "";
+        _teacherQualification = "";
+        _teacherPhone = "";
+        _teacherOpen = true;
+    }
+
+    private void AddTeacher()
+        => Run(() =>
+        {
+            EnrollmentService.AddTeacher(_teacherName, _teacherQualification, _teacherPhone);
+            _teacherOpen = false;
+        }, "Đã thêm giáo viên.");
+
+    private void MarkPresent(ChildProfile child)
+        => Run(() => AttendanceService.Mark(child.Id, DateOnly.FromDateTime(DateTime.Today), isPresent: true),
+            $"Đã điểm danh {child.FullName}.");
+
+    private void OpenAbsent(ChildProfile child)
+    {
+        _absentChild = child;
+        _absentReason = "";
+        _absentOpen = true;
+    }
+
+    private void MarkAbsent()
+    {
+        if (_absentChild is not { } child)
+            return;
+        Run(() =>
+        {
+            AttendanceService.Mark(child.Id, DateOnly.FromDateTime(DateTime.Today), isPresent: false, _absentReason);
+            _absentOpen = false;
+        }, $"Đã ghi {child.FullName} vắng.");
+    }
 
     private static string GradeText(ChildProfile child)
         => GradeRules.GetGrade(child.AgeInMonths)?.ToVietnamese() ?? "ngoài độ tuổi";

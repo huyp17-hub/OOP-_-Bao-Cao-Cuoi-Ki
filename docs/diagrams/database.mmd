@@ -3,6 +3,10 @@ erDiagram
     Classes |o--o{ Children : "gồm"
     Children ||--o{ ChildAllergies : "dị ứng"
     Children ||--o{ HealthChecks : "được kiểm tra"
+    Teachers |o--o{ Classes : "chủ nhiệm"
+    Children ||--o{ Attendance : "điểm danh"
+    Children ||--o{ Invoices : "đóng học phí"
+    Invoices ||--o{ InvoiceDiscounts : "giảm trừ"
     Menus ||--o{ Dishes : "gồm"
     Dishes ||--o{ DishAllergens : "chứa"
     Parents {
@@ -16,6 +20,36 @@ erDiagram
         TEXT Name
         TEXT Grade
         TEXT TeacherName
+        TEXT TeacherId FK "rỗng nếu chưa phân công"
+    }
+    Teachers {
+        TEXT Id PK
+        TEXT FullName
+        TEXT Qualification
+        TEXT PhoneNumber
+    }
+    Attendance {
+        TEXT ChildId PK, FK
+        TEXT Date PK
+        INTEGER IsPresent
+        TEXT Reason
+    }
+    Invoices {
+        TEXT ChildId PK, FK
+        TEXT Month PK
+        INTEGER IsPaid
+        TEXT BaseFee
+        TEXT MealFee
+        TEXT TotalRate
+        TEXT DiscountAmount
+        TEXT Total
+    }
+    InvoiceDiscounts {
+        TEXT ChildId PK, FK
+        TEXT Month PK, FK
+        TEXT Name PK
+        TEXT Rate
+        TEXT Amount
     }
     Children {
         TEXT Id PK

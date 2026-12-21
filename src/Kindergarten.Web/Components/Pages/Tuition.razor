@@ -8,10 +8,12 @@ Họ tên:       Phạm Quốc Huy
 @using Kindergarten.Domain.Entities
 @using Kindergarten.Domain.Enums
 @using Kindergarten.Domain.Exceptions
+@using Kindergarten.Domain.Rules
 @using Kindergarten.Domain.Tuition
 @inject ChildService ChildService
 @inject EnrollmentService EnrollmentService
 @inject TuitionService TuitionService
+@inject ISnackbar Snackbar
 
 <PageTitle>Học phí</PageTitle>
 
@@ -56,6 +58,7 @@ Họ tên:       Phạm Quốc Huy
             <MudTh Style="text-align: right">Tiền ăn</MudTh>
             <MudTh>Giảm trừ</MudTh>
             <MudTh Style="text-align: right">Tổng tiền</MudTh>
+            <MudTh>Thanh toán</MudTh>
         </HeaderContent>
         <RowTemplate>
             <MudTd>@context.Child.Id</MudTd>
@@ -77,10 +80,21 @@ Họ tên:       Phạm Quốc Huy
                     }
                 </MudTd>
                 <MudTd Style="text-align: right"><b>@Money(b.Total)</b></MudTd>
+                <MudTd>
+                    @if (context.IsPaid)
+                    {
+                        <MudChip T="string" Size="Size.Small" Color="Color.Success">Đã nộp</MudChip>
+                    }
+                    else
+                    {
+                        <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary"
+                                   OnClick="() => Pay(context.Child)">Thu tiền</MudButton>
+                    }
+                </MudTd>
             }
             else
             {
-                <MudTd colspan="4"><MudText Typo="Typo.body2" Color="Color.Error">@context.Error</MudText></MudTd>
+                <MudTd colspan="5"><MudText Typo="Typo.body2" Color="Color.Error">@context.Error</MudText></MudTd>
             }
         </RowTemplate>
         <FooterContent>
@@ -89,6 +103,7 @@ Họ tên:       Phạm Quốc Huy
             <MudTd Style="text-align: right"><b>@Money(_rows.Sum(r => r.Breakdown?.MealFee ?? 0))</b></MudTd>
             <MudTd><b>−@Money(_rows.Sum(r => r.Breakdown?.DiscountAmount ?? 0))</b></MudTd>
             <MudTd Style="text-align: right"><b>@Money(_rows.Sum(r => r.Breakdown?.Total ?? 0))</b></MudTd>
+            <MudTd>Đã nộp @_rows.Count(r => r.IsPaid) trẻ</MudTd>
         </FooterContent>
     </MudTable>
     <MudText Typo="Typo.caption" Color="Color.Secondary">Bấm vào một dòng để xem chi tiết.</MudText>
@@ -139,7 +154,7 @@ Họ tên:       Phạm Quốc Huy
     private TuitionRow? _detail;
 
     /// <summary>Một dòng trong bảng: trẻ, số ngày đi học và kết quả tính (hoặc lỗi).</summary>
-    private sealed record TuitionRow(ChildProfile Child, string ClassText, int DaysAttended, TuitionBreakdown? Breakdown, string? Error);
+    private sealed record TuitionRow(ChildProfile Child, string ClassText, int DaysAttended, TuitionBreakdown? Breakdown, string? Error, bool IsPaid = false);
 
     /// <summary>Tính học phí tháng hiện tại khi mở trang.</summary>
     protected override void OnInitialized() => Calculate();
@@ -164,6 +179,15 @@ Họ tên:       Phạm Quốc Huy
         foreach (var child in ChildService.GetChildren())
         {
             var classText = child.ClassId is not null && classNames.TryGetValue(child.ClassId, out var name) ? name : "Chưa xếp lớp";
+
+            // Đã thu tiền thì hiện đúng số liệu trên hóa đơn, không tính lại
+            if (TuitionService.FindInvoice(child.Id, _year, _month) is { IsPaid: true } invoice)
+            {
+                var paidDays = (int)(invoice.Breakdown.MealFee / GradeRules.MealFeePerDay);
+                _rows.Add(new TuitionRow(child, classText, paidDays, invoice.Breakdown, null, IsPaid: true));
+                continue;
+            }
+
             var days = TuitionService.CountDaysAttended(child.Id, _year, _month);
             try
             {
@@ -174,6 +198,20 @@ Họ tên:       Phạm Quốc Huy
                 _rows.Add(new TuitionRow(child, classText, days, null, ex.ToUserMessage()));
             }
         }
+    }
+
+    private void Pay(ChildProfile child)
+    {
+        try
+        {
+            TuitionService.Pay(child.Id, _year, _month);
+            Snackbar.Add($"Đã thu học phí tháng {_month}/{_year} của {child.FullName}.", Severity.Success);
+        }
+        catch (DomainException ex)
+        {
+            Snackbar.Add(ex.ToUserMessage(), Severity.Error);
+        }
+        Calculate();
     }
 
     private void ShowDetail(TuitionRow? row)

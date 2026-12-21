@@ -5,6 +5,7 @@ Họ tên:       Phạm Quốc Huy
 
 using Kindergarten.Application.Abstractions;
 using Kindergarten.Domain.Entities;
+using Kindergarten.Domain.Tuition;
 
 namespace Kindergarten.Infrastructure.Persistence;
 
@@ -21,6 +22,9 @@ public class InMemoryKindergartenRepository : IKindergartenRepository
     private readonly List<KindergartenClass> _classes = [];
     private readonly List<DailyHealthCheck> _healthChecks = [];
     private readonly List<NutritionMenu> _menus = [];
+    private readonly List<Teacher> _teachers = [];
+    private readonly List<AttendanceRecord> _attendance = [];
+    private readonly List<TuitionInvoice> _invoices = [];
 
     /// <inheritdoc />
     public IReadOnlyList<Parent> Parents => Snapshot(_parents);
@@ -36,6 +40,15 @@ public class InMemoryKindergartenRepository : IKindergartenRepository
 
     /// <inheritdoc />
     public IReadOnlyList<NutritionMenu> Menus => Snapshot(_menus);
+
+    /// <inheritdoc />
+    public IReadOnlyList<Teacher> Teachers => Snapshot(_teachers);
+
+    /// <inheritdoc />
+    public IReadOnlyList<AttendanceRecord> AttendanceRecords => Snapshot(_attendance);
+
+    /// <inheritdoc />
+    public IReadOnlyList<TuitionInvoice> Invoices => Snapshot(_invoices);
 
     /// <inheritdoc />
     public void AddParent(Parent parent)
@@ -84,6 +97,36 @@ public class InMemoryKindergartenRepository : IKindergartenRepository
     }
 
     /// <inheritdoc />
+    public void AddTeacher(Teacher teacher)
+    {
+        ArgumentNullException.ThrowIfNull(teacher);
+        lock (_lock)
+            _teachers.Add(teacher);
+    }
+
+    /// <inheritdoc />
+    public void AddAttendance(AttendanceRecord record)
+    {
+        ArgumentNullException.ThrowIfNull(record);
+        lock (_lock)
+        {
+            _attendance.RemoveAll(a => a.ChildId == record.ChildId && a.Date == record.Date);
+            _attendance.Add(record);
+        }
+    }
+
+    /// <inheritdoc />
+    public void AddInvoice(TuitionInvoice invoice)
+    {
+        ArgumentNullException.ThrowIfNull(invoice);
+        lock (_lock)
+        {
+            _invoices.RemoveAll(i => i.ChildId == invoice.ChildId && i.Month == invoice.Month);
+            _invoices.Add(invoice);
+        }
+    }
+
+    /// <inheritdoc />
     public void RemoveChild(ChildProfile child)
     {
         ArgumentNullException.ThrowIfNull(child);
@@ -95,6 +138,8 @@ public class InMemoryKindergartenRepository : IKindergartenRepository
             _classes.Find(c => c.Id == child.ClassId)?.Remove(child);
             child.Parent.RemoveChild(child);
             _healthChecks.RemoveAll(c => c.ChildId == child.Id);
+            _attendance.RemoveAll(a => a.ChildId == child.Id);
+            _invoices.RemoveAll(i => i.ChildId == child.Id);
         }
     }
 

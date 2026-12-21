@@ -4,6 +4,7 @@ Họ tên:       Phạm Quốc Huy
 *************************************************/
 
 using Kindergarten.Domain.Entities;
+using Kindergarten.Domain.Tuition;
 
 namespace Kindergarten.Application.Abstractions;
 
@@ -29,6 +30,15 @@ public interface IKindergartenRepository
     /// <summary>Danh sách thực đơn theo ngày.</summary>
     IReadOnlyList<NutritionMenu> Menus { get; }
 
+    /// <summary>Danh sách giáo viên.</summary>
+    IReadOnlyList<Teacher> Teachers { get; }
+
+    /// <summary>Danh sách bản ghi điểm danh.</summary>
+    IReadOnlyList<AttendanceRecord> AttendanceRecords { get; }
+
+    /// <summary>Danh sách hóa đơn học phí.</summary>
+    IReadOnlyList<TuitionInvoice> Invoices { get; }
+
     /// <summary>Thêm phụ huynh.</summary>
     void AddParent(Parent parent);
 
@@ -46,7 +56,16 @@ public interface IKindergartenRepository
     /// <summary>Thêm thực đơn, nếu ngày đó đã có thực đơn thì thay thế.</summary>
     void AddOrReplaceMenu(NutritionMenu menu);
 
-    /// <summary>Xóa trẻ, đồng thời gỡ khỏi lớp, khỏi phụ huynh và xóa các phiếu sức khỏe.</summary>
+    /// <summary>Thêm giáo viên.</summary>
+    void AddTeacher(Teacher teacher);
+
+    /// <summary>Thêm bản ghi điểm danh, trẻ đã điểm danh trong ngày đó thì thay bản cũ.</summary>
+    void AddAttendance(AttendanceRecord record);
+
+    /// <summary>Thêm hóa đơn, trẻ đã có hóa đơn của tháng đó thì thay bản cũ.</summary>
+    void AddInvoice(TuitionInvoice invoice);
+
+    /// <summary>Xóa trẻ, đồng thời gỡ khỏi lớp, khỏi phụ huynh và xóa phiếu sức khỏe, điểm danh, hóa đơn.</summary>
     void RemoveChild(ChildProfile child);
 
     /// <summary>Lưu lại toàn bộ thay đổi.</summary>

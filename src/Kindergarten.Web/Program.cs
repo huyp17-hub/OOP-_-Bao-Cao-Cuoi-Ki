@@ -43,6 +43,7 @@ builder.Services.AddSingleton<TuitionFeeCalculator>();
 // Các service cho giao diện
 builder.Services.AddSingleton<ChildService>();
 builder.Services.AddSingleton<EnrollmentService>();
+builder.Services.AddSingleton<AttendanceService>();
 builder.Services.AddSingleton<HealthService>();
 builder.Services.AddSingleton<MenuService>();
 builder.Services.AddSingleton<TuitionService>();

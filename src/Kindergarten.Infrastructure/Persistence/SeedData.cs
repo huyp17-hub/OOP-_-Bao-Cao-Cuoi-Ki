@@ -24,6 +24,7 @@ public static class SeedData
         var children = AddFamilies(repository, today);
         AddClasses(repository, children, today);
         AddHealthChecks(repository, children, today);
+        AddAttendance(repository, children, today);
         AddMenus(repository, today);
     }
 
@@ -66,10 +67,26 @@ public static class SeedData
 
     private static void AddClasses(IKindergartenRepository repository, List<ChildProfile> children, DateOnly today)
     {
-        var nhaTre = new KindergartenClass("L01", "Nhà trẻ 1", Grade.NhaTre, "Cô Hoàng Thu Hà");
-        var mam = new KindergartenClass("L02", "Mầm 1", Grade.Mam, "Cô Vũ Thanh Hương");
-        var choi = new KindergartenClass("L03", "Chồi 1", Grade.Choi, "Cô Đỗ Minh Nguyệt");
-        var la = new KindergartenClass("L04", "Lá 1", Grade.La, "Cô Bùi Phương Thảo");
+        Teacher[] teachers =
+        [
+            new("GV001", "Hoàng Thu Hà", "Cao đẳng Sư phạm Mầm non", "0934111222"),
+            new("GV002", "Vũ Thanh Hương", "Đại học Sư phạm Mầm non", "0934222333"),
+            new("GV003", "Đỗ Minh Nguyệt", "Đại học Sư phạm Mầm non", "0934333444"),
+            new("GV004", "Bùi Phương Thảo", "Thạc sĩ Giáo dục Mầm non", "0934444555"),
+            new("GV005", "Ngô Thị Yến", "Cao đẳng Sư phạm Mầm non", "0934555666")
+        ];
+        foreach (var teacher in teachers)
+            repository.AddTeacher(teacher);
+
+        var nhaTre = new KindergartenClass("L01", "Nhà trẻ 1", Grade.NhaTre, teachers[0].FullName);
+        var mam = new KindergartenClass("L02", "Mầm 1", Grade.Mam, teachers[1].FullName);
+        var choi = new KindergartenClass("L03", "Chồi 1", Grade.Choi, teachers[2].FullName);
+        var la = new KindergartenClass("L04", "Lá 1", Grade.La, teachers[3].FullName);
+
+        // Giáo viên GV005 chưa chủ nhiệm lớp nào, để thử chức năng phân công
+        KindergartenClass[] classes = [nhaTre, mam, choi, la];
+        for (var i = 0; i < classes.Length; i++)
+            classes[i].HomeroomTeacher = teachers[i];
 
         // Trẻ TR008 chưa xếp lớp, để thử chức năng xếp lớp
         (KindergartenClass Class, int[] Indexes)[] enrollments =
@@ -103,6 +120,14 @@ public static class SeedData
                     temperature, weight, isFever ? "Mệt, ăn ít" : null));
             }
         }
+    }
+
+    private static void AddAttendance(IKindergartenRepository repository, List<ChildProfile> children, DateOnly today)
+    {
+        // Khớp với phiếu sức khỏe hôm nay; các trẻ còn lại chưa điểm danh
+        foreach (var index in new[] { 0, 1, 3, 4, 9 })
+            repository.AddAttendance(new AttendanceRecord(children[index].Id, today, isPresent: true));
+        repository.AddAttendance(new AttendanceRecord(children[6].Id, today, isPresent: false, "Về quê"));
     }
 
     private static void AddMenus(IKindergartenRepository repository, DateOnly today)

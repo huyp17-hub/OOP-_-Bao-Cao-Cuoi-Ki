@@ -29,6 +29,11 @@ internal static class RepositoryExtensions
         => repository.Classes.FirstOrDefault(c => c.Id == id)
             ?? throw new KeyNotFoundException($"Không tìm thấy lớp có mã {id}.");
 
+    /// <summary>Tìm giáo viên theo mã, không có thì báo lỗi.</summary>
+    public static Teacher FindTeacher(this IKindergartenRepository repository, string id)
+        => repository.Teachers.FirstOrDefault(t => t.Id == id)
+            ?? throw new KeyNotFoundException($"Không tìm thấy giáo viên có mã {id}.");
+
     /// <summary>
     /// Sinh mã kế tiếp từ các mã đang có, ví dụ TR009 thì ra TR010.
     /// </summary>

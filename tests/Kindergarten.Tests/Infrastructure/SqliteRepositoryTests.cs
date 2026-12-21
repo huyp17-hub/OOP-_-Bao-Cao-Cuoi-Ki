@@ -6,6 +6,7 @@ Họ tên:       Phạm Quốc Huy
 using Kindergarten.Application.Services;
 using Kindergarten.Domain.Entities;
 using Kindergarten.Domain.Enums;
+using Kindergarten.Domain.Tuition;
 using Kindergarten.Infrastructure.Persistence;
 using Microsoft.Data.Sqlite;
 
@@ -34,6 +35,15 @@ public sealed class SqliteRepositoryTests : IDisposable
         using var command = connection.CreateCommand();
         command.CommandText = sql;
         return (long)command.ExecuteScalar()!;
+    }
+
+    private void Run(string sql)
+    {
+        using var connection = new SqliteConnection($"Data Source={FilePath};Pooling=False");
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        command.ExecuteNonQuery();
     }
 
     [Fact]
@@ -83,6 +93,56 @@ public sealed class SqliteRepositoryTests : IDisposable
     }
 
     [Fact]
+    public void Reload_KeepsTeacherAttendanceAndInvoice()
+    {
+        var repo = new SqliteKindergartenRepository(FilePath);
+        new EnrollmentService(repo).AssignTeacher("L01", "GV005");
+        new AttendanceService(repo).Mark("TR008", Today, isPresent: false, "Ốm");
+        var tuition = new TuitionService(repo, new TuitionFeeCalculator([new SiblingDiscountRule(), new PolicyDiscountRule()]));
+        var paid = tuition.Pay("TR002", Today.Year, Today.Month).Breakdown;
+
+        var reloaded = new SqliteKindergartenRepository(FilePath);
+
+        Assert.Equal("Ngô Thị Yến", reloaded.Classes.Single(c => c.Id == "L01").HomeroomTeacher?.FullName);
+        Assert.Equal("Ốm", reloaded.AttendanceRecords.Single(a => a.ChildId == "TR008").Reason);
+        var invoice = Assert.Single(reloaded.Invoices);
+        Assert.True(invoice.IsPaid);
+        Assert.NotEmpty(paid.Discounts);
+        Assert.Equal(paid.Discounts, invoice.Breakdown.Discounts);
+        Assert.Equal(paid with { Discounts = [] }, invoice.Breakdown with { Discounts = [] });
+    }
+
+    [Fact]
+    public void OldVersion1Database_IsUpgradedAndKeepsData()
+    {
+        // Dựng lại cấu trúc bản 1: Classes chưa có TeacherId, chưa có 4 bảng mới
+        _ = new SqliteKindergartenRepository(FilePath);
+        Run("""
+            PRAGMA foreign_keys = OFF;
+            CREATE TABLE OldClasses (Id TEXT PRIMARY KEY, Name TEXT NOT NULL, Grade TEXT NOT NULL, TeacherName TEXT NOT NULL);
+            INSERT INTO OldClasses SELECT Id, Name, Grade, TeacherName FROM Classes;
+            DROP TABLE Classes;
+            ALTER TABLE OldClasses RENAME TO Classes;
+            DROP TABLE InvoiceDiscounts;
+            DROP TABLE Invoices;
+            DROP TABLE Attendance;
+            DROP TABLE Teachers;
+            PRAGMA user_version = 1;
+            """);
+
+        var upgraded = new SqliteKindergartenRepository(FilePath);
+        new EnrollmentService(upgraded).AddTeacher("Hoàng Thu Hà", "Đại học", "0934111222");
+        new EnrollmentService(upgraded).AssignTeacher("L01", "GV001");
+
+        var reloaded = new SqliteKindergartenRepository(FilePath);
+        Assert.Equal(2, Count("PRAGMA user_version"));
+        Assert.Equal(10, reloaded.Children.Count);
+        Assert.Equal(50, reloaded.HealthChecks.Count);
+        Assert.Equal("GV001", reloaded.Classes.Single(c => c.Id == "L01").HomeroomTeacher?.Id);
+        Assert.Null(reloaded.Classes.Single(c => c.Id == "L02").HomeroomTeacher);
+    }
+
+    [Fact]
     public void Enroll_IsStillThereAfterReload()
     {
         var repo = new SqliteKindergartenRepository(FilePath);
@@ -103,6 +163,7 @@ public sealed class SqliteRepositoryTests : IDisposable
         Assert.Equal(0, Count("SELECT COUNT(*) FROM Children WHERE Id = 'TR001'"));
         Assert.Equal(0, Count("SELECT COUNT(*) FROM ChildAllergies WHERE ChildId = 'TR001'"));
         Assert.Equal(0, Count("SELECT COUNT(*) FROM HealthChecks WHERE ChildId = 'TR001'"));
+        Assert.Equal(0, Count("SELECT COUNT(*) FROM Attendance WHERE ChildId = 'TR001'"));
     }
 
     [Fact]

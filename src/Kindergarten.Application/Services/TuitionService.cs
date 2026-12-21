@@ -48,6 +48,24 @@ public sealed class TuitionService
             .Distinct()
             .Count();
 
+    /// <summary>Hóa đơn của một trẻ trong tháng, null nếu chưa lập.</summary>
+    public TuitionInvoice? FindInvoice(string childId, int year, int month)
+        => _repository.Invoices.FirstOrDefault(i => i.ChildId == childId && i.Month == new DateOnly(year, month, 1));
+
+    /// <summary>
+    /// Thu học phí tháng của một trẻ. Chưa có hóa đơn thì lập theo bảng tính hiện tại,
+    /// đã thu rồi thì Domain báo lỗi BR10.
+    /// </summary>
+    public TuitionInvoice Pay(string childId, int year, int month)
+    {
+        var invoice = FindInvoice(childId, year, month)
+            ?? new TuitionInvoice(childId, new DateOnly(year, month, 1), Calculate(childId, year, month));
+        invoice.MarkPaid();
+        _repository.AddInvoice(invoice);
+        _repository.Save();
+        return invoice;
+    }
+
     private Grade GetGrade(ChildProfile child, int year, int month)
     {
         if (child.ClassId is not null)

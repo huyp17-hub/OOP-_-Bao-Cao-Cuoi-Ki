@@ -87,7 +87,7 @@ public sealed class ChildService
 
         parent.FullName = fullName;
         parent.Phone = phone;
-        parent.Address = address;
+        parent.Address = Address.Parse(address);
         _repository.Save();
     }
 
