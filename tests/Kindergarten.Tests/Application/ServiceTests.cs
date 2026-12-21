@@ -67,6 +67,48 @@ public sealed class ServiceTests
     }
 
     [Fact]
+    public void AssignTeacher_SetsHomeroomTeacher()
+    {
+        var kindergartenClass = _enrollment.AddClass("Mầm 1", Grade.Mam, "Cô Lan");
+        var teacher = _enrollment.AddTeacher("Hoàng Thu Hà", "Đại học", "0934111222");
+
+        _enrollment.AssignTeacher(kindergartenClass.Id, teacher.Id);
+
+        Assert.Equal("GV001", teacher.Id);
+        Assert.Same(teacher, kindergartenClass.HomeroomTeacher);
+    }
+
+    [Fact]
+    public void MarkAttendance_SameDay_ReplacesOldAndDoesNotChangeTuition()
+    {
+        var child = AddChild("An", 40);
+        var kindergartenClass = _enrollment.AddClass("Mầm 1", Grade.Mam, "Cô Lan");
+        _enrollment.Enroll(child.Id, kindergartenClass.Id);
+        var attendance = new AttendanceService(_repo);
+
+        attendance.Mark(child.Id, Today, isPresent: true);
+        attendance.Mark(child.Id, Today, isPresent: false, "Ốm");
+
+        var record = Assert.Single(attendance.GetRecords(kindergartenClass.Id, Today));
+        Assert.Equal((false, "Ốm"), (record.IsPresent, record.Reason));
+        Assert.Equal(0, _tuition.CountDaysAttended(child.Id, Today.Year, Today.Month));
+    }
+
+    [Fact]
+    public void Pay_KeepsBreakdownAndRejectsSecondPayment()
+    {
+        var child = AddChild("An", 40);
+        var invoice = _tuition.Pay(child.Id, Today.Year, Today.Month);
+
+        // Thêm một ngày đi học sau khi đã nộp thì hóa đơn vẫn giữ số cũ
+        _health.Record(child.Id, Today, 36.8, 15);
+
+        Assert.True(invoice.IsPaid);
+        Assert.Equal(2_800_000m, _tuition.FindInvoice(child.Id, Today.Year, Today.Month)!.Breakdown.Total);
+        Assert.Throws<InvoiceAlreadyPaidException>(() => _tuition.Pay(child.Id, Today.Year, Today.Month));
+    }
+
+    [Fact]
     public void UpdateChild_ReplacesAllergies()
     {
         var child = AddChild("An", 40, allergies: ["tôm", "sữa"]);
@@ -84,7 +126,7 @@ public sealed class ServiceTests
         Assert.Throws<ArgumentException>(() => _children.UpdateParent(_parent.Id, "Tên mới", "123", "Huế"));
 
         Assert.Equal("Nguyễn Thị Lan", _parent.FullName);
-        Assert.Equal("Hà Nội", _parent.Address);
+        Assert.Equal("Hà Nội", _parent.Address.ToString());
     }
 
     [Fact]

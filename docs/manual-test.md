@@ -26,6 +26,21 @@ Kết quả: **19/19 bước đạt**.
 | 18 | Tổng quan | Trang chủ sau khi có trẻ sốt | Danh sách trẻ sốt có TR003 | có TR003 | Đạt |
 | 19 | UC05 | Mở trang Sức khỏe ở 2 trình duyệt, lưu 37,8°C cho TR005 ở trình duyệt thứ nhất | Trình duyệt thứ hai cũng hiện cảnh báo, không lỗi | Trình duyệt thứ hai hiện "Trần Đức Duy (37.8 °C): Sốt", server không báo lỗi | Đạt |
 
+### Bổ sung ngày 21/12/2026: giáo viên, điểm danh, thu học phí
+
+Chạy trên database mới, bằng script điều khiển trình duyệt Edge. Kết quả: **8/8 bước đạt**.
+
+| # | Use case | Thao tác | Kết quả thực tế | Đánh giá |
+|---|---|---|---|---|
+| 20 | UC03 | Thêm giáo viên với SĐT "123" | Số điện thoại phải gồm 10 chữ số và bắt đầu bằng 0. | Đạt |
+| 21 | UC03 | Sửa SĐT thành "0911222333" rồi lưu | Đã thêm giáo viên. | Đạt |
+| 22 | UC03 | Ghi trẻ đầu tiên của lớp Nhà trẻ 1 vắng, lý do "Bị ốm" | Hiện "Vắng: Bị ốm" | Đạt |
+| 23 | UC03 | Điểm danh lại trẻ đó là có mặt | Hiện "Có mặt", thay bản ghi cũ | Đạt |
+| 24 | UC03 | Phân công Ngô Thị Yến chủ nhiệm lớp Nhà trẻ 1 | Đã phân công giáo viên chủ nhiệm. | Đạt |
+| 25 | UC08 | Bấm "Thu tiền" ở TR002 | Dòng chuyển thành "Đã nộp", không còn nút thu | Đạt |
+| 26 | UC08 | Tải lại trang Học phí | Vẫn hiện "Đã nộp 1 trẻ" | Đạt |
+| 27 | – | Mở database bản cũ (chưa có bảng giáo viên) | Tự nâng cấp, đủ 10 trẻ và 50 phiếu sức khỏe | Đạt |
+
 ## Lỗi phát hiện khi kiểm thử và đã sửa
 
 | Lỗi | Nguyên nhân | Cách sửa |

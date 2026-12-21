@@ -47,8 +47,15 @@ Nhóm em làm một ứng dụng web gom các việc trên vào một chỗ, cá
 | UC05 | Cảnh báo khi trẻ sốt | BR04 |
 | UC06 | Lập thực đơn theo ngày | BR06 |
 | UC07 | Kiểm tra dị ứng của thực đơn với một lớp | BR06 |
-| UC08 | Tính học phí tháng | BR07–BR09 |
+| UC08 | Tính và thu học phí tháng | BR07–BR10 |
 | UC09 | Phụ huynh xem thông tin của con | |
+
+Phân công use case:
+
+| Thành viên | Use case | Phần việc |
+|---|---|---|
+| Phạm Quốc Huy | UC03, UC08 | Giao diện và nghiệp vụ; đồng thời làm phần nghiệp vụ và lưu trữ phía sau của mọi use case |
+| Phạm Nam Kha | UC01, UC02, UC04, UC05, UC06, UC07, UC09 | Giao diện và nối với service |
 
 ![Sơ đồ use case](../diagrams/usecase.png){width=85%}
 
@@ -114,22 +121,32 @@ Luồng chính:
 3. Hệ thống xác định khối (theo lớp, hoặc theo tuổi nếu chưa có lớp), thứ tự con trong gia đình và diện chính sách.
 4. Hệ thống tính học phí theo BR07–BR09 và hiện bảng, dòng cuối là tổng thu.
 5. Kế toán bấm vào một trẻ để xem chi tiết: học phí cơ bản, từng khoản giảm, tiền ăn, tổng tiền.
+6. Kế toán bấm "Thu tiền", hệ thống lập hóa đơn và đánh dấu đã nộp.
 
 Luồng ngoại lệ:
 
 - 3a. Trẻ chưa có lớp và tuổi nằm ngoài 18–71 tháng: dòng đó báo lỗi `[BR01]`, các trẻ khác vẫn tính bình thường.
+- 6a. Học phí tháng đó đã thu (ví dụ thu ở một trình duyệt khác): báo lỗi `[BR10]`, không thu lần hai.
 
 ## 1.4. Thực thể
 
 | Thực thể | Thuộc tính chính | Quan hệ |
 |---|---|---|
-| `Person` (trừu tượng) | Mã, họ tên | Lớp cha của `Parent` và `ChildProfile` |
+| `Person` (trừu tượng) | Mã, họ tên | Lớp cha của `Parent`, `ChildProfile` và `Teacher` |
 | `Parent` | Số điện thoại (10 số, bắt đầu bằng 0), địa chỉ | Có nhiều `ChildProfile` |
 | `ChildProfile` | Ngày sinh, giới tính, diện chính sách, chất dị ứng, mã lớp | Thuộc một `Parent`, thuộc tối đa một lớp |
-| `KindergartenClass` | Mã, tên, khối, giáo viên, sức chứa | Có nhiều `ChildProfile` |
+| `KindergartenClass` | Mã, tên, khối, giáo viên, sức chứa | Có nhiều `ChildProfile`, có tối đa một `Teacher` chủ nhiệm |
 | `DailyHealthCheck` | Mã trẻ, ngày, nhiệt độ, cân nặng, ghi chú, tình trạng | Thuộc một trẻ |
 | `NutritionMenu` | Ngày, các món theo bữa | Có nhiều `Dish` |
 | `Dish` | Tên, năng lượng (kcal), các chất gây dị ứng | Thuộc một bữa của thực đơn |
+| `Teacher` | Trình độ, số điện thoại | Kế thừa `Person`, chủ nhiệm nhiều `KindergartenClass` |
+| `Address` | Địa chỉ chi tiết, tỉnh/thành phố | Value object, thuộc `Parent` |
+| `AttendanceRecord` | Mã trẻ, ngày, có mặt/vắng, lý do | Thuộc một trẻ |
+| `TuitionInvoice` | Mã trẻ, tháng, bảng tính, đã thu hay chưa | Thuộc một trẻ, gồm một `TuitionBreakdown` |
+
+Các lớp còn lại mang dữ liệu nghiệp vụ: `AllergyWarning` (cảnh báo dị ứng), `FeverDetectedEventArgs` (dữ liệu sự kiện sốt), `TuitionContext` (đầu vào tính học phí), `TuitionBreakdown` (bảng tính). Tổng cộng 15 lớp.
+
+Điểm danh chỉ để theo dõi có mặt/vắng. Số ngày tính tiền ăn vẫn đếm theo phiếu sức khỏe (BR07).
 
 ## 1.5. Quy tắc nghiệp vụ
 
@@ -144,6 +161,7 @@ Luồng ngoại lệ:
 | BR07 | Học phí tháng = học phí cơ bản theo khối + 35.000đ × số ngày đi học |
 | BR08 | Con thứ hai trở đi trong gia đình (xếp theo ngày sinh): giảm 10% học phí cơ bản |
 | BR09 | Diện chính sách: giảm 50% học phí cơ bản. Các khoản giảm cộng dồn, tối đa 70%, không giảm tiền ăn |
+| BR10 | Học phí mỗi tháng của một trẻ chỉ thu một lần. Đã thu thì giữ nguyên số tiền trên hóa đơn |
 
 Học phí cơ bản: Nhà trẻ 3.000.000đ, Mầm 2.800.000đ, Chồi 2.600.000đ, Lá 2.500.000đ.
 
@@ -157,14 +175,14 @@ Học phí cơ bản: Nhà trẻ 3.000.000đ, Mầm 2.800.000đ, Chồi 2.600.00
 
 | Tầng | Nội dung | Phụ thuộc vào |
 |---|---|---|
-| Domain | Entity, quy tắc BR01–BR09, ngoại lệ nghiệp vụ | Không phụ thuộc tầng nào |
-| Application | 6 service, interface `IKindergartenRepository` | Domain |
+| Domain | Entity, quy tắc BR01–BR10, ngoại lệ nghiệp vụ | Không phụ thuộc tầng nào |
+| Application | 7 service, interface `IKindergartenRepository` | Domain |
 | Infrastructure | Lưu dữ liệu bằng SQLite và JSON, dữ liệu mẫu | Application, Domain |
 | Web | Trang Blazor, `RoleState`, đăng ký DI | Application (và Infrastructure chỉ để đăng ký DI) |
 
 Lý do chọn cách chia này:
 
-- Quy tắc nghiệp vụ nằm hết ở Domain nên test được mà không cần giao diện hay database. 81 test của nhóm chạy trong khoảng 1 giây.
+- Quy tắc nghiệp vụ nằm hết ở Domain nên test được mà không cần giao diện hay database. 98 test của nhóm chạy trong khoảng 2 giây.
 - Application chỉ biết interface `IKindergartenRepository`, không biết dữ liệu lưu ở đâu. Giữa chừng nhóm em đổi từ file JSON sang SQLite mà không sửa service hay trang nào, chỉ đổi một dòng đăng ký trong `Program.cs`.
 - Trang `.razor` chỉ gọi service. Khi Kha nối giao diện, các lỗi tính sai trước đó (giảm cả tiền ăn, cho nhập 50°C) tự hết vì phần tính đã nằm ở Domain.
 
@@ -184,19 +202,26 @@ Sơ đồ database SQLite:
 
 ## 2.3. Sơ đồ tuần tự
 
-Xếp trẻ vào lớp (UC03):
+Xếp trẻ vào lớp (UC03), Huy phụ trách:
 
 ![Tuần tự xếp lớp](../diagrams/seq-enroll.png)
 
-Kiểm tra sức khỏe và cảnh báo sốt (UC04–UC05), có event:
+Kiểm tra sức khỏe và cảnh báo sốt (UC04–UC05), có event, Kha phụ trách:
 
 ![Tuần tự kiểm tra sức khỏe](../diagrams/seq-health.png)
 
-Tính học phí (UC08), có Strategy:
+Tính học phí (UC08), có Strategy, Huy phụ trách:
 
 ![Tuần tự tính học phí](../diagrams/seq-tuition.png)
 
 ## 2.4. Mẫu thiết kế
+
+| Mẫu | Người phụ trách | Ở đâu |
+|---|---|---|
+| Strategy | Huy | `IDiscountRule` và các luật giảm học phí |
+| Repository | Huy | `IKindergartenRepository` và ba lớp cài đặt |
+| Observer | Kha (phía nghe, `Health.razor`), Huy (phía phát, `HealthMonitor`) | Event `FeverDetected` |
+| Facade | Kha (phía gọi, các trang), Huy (các service) | 7 service ở Application |
 
 ### Strategy – các luật giảm học phí
 
@@ -285,6 +310,17 @@ public void Enroll(string childId, string classId)
 }
 ```
 
+### Đánh giá hiệu quả
+
+| Mẫu | Đã giúp được gì | Phải sửa gì ở code cũ |
+|---|---|---|
+| Strategy | Thêm luật giảm 20% cho con giáo viên (bài tập 1 trong `docs/mo-rong.md`) | Không sửa `TuitionFeeCalculator` và hai luật cũ, chỉ thêm một thuộc tính ở `ChildProfile` và một dòng đăng ký |
+| Observer | Ghi nhật ký trẻ sốt ra file (bài tập 2 trong `docs/mo-rong.md`) | Không sửa `HealthMonitor`, `HealthService`, `Health.razor`, chỉ đăng ký thêm trong `Program.cs` |
+| Repository | Đổi cách lưu từ JSON sang SQLite | Không sửa service và trang, chỉ đổi một dòng đăng ký |
+| Facade | Trang chỉ gọi một hàm cho mỗi thao tác, quy tắc không bị viết lại ở giao diện | – |
+
+Mẫu không giúp được mọi trường hợp: khi thêm loại dữ liệu mới (giáo viên, điểm danh, hóa đơn), nhóm vẫn phải bổ sung `IKindergartenRepository`, các lớp cài đặt và cấu trúc database.
+
 \newpage
 
 # 3. Nguyên lý OOP và ứng dụng
@@ -310,7 +346,7 @@ Muốn thêm trẻ vào lớp thì bắt buộc gọi `KindergartenClass.Enroll`
 
 ## 3.2. Kế thừa
 
-`Parent` và `ChildProfile` cùng kế thừa `Person` để dùng chung mã và họ tên. Các ngoại lệ nghiệp vụ (`ClassFullException`, `InvalidAgeForClassException`, `DuplicateDishException`...) kế thừa `DomainException`, nên ở giao diện chỉ cần bắt `DomainException` là bắt được tất cả. `SqliteKindergartenRepository` và `JsonKindergartenRepository` kế thừa `InMemoryKindergartenRepository`, chỉ viết lại phần lưu.
+`Parent`, `ChildProfile` và `Teacher` cùng kế thừa `Person` để dùng chung mã và họ tên. Các ngoại lệ nghiệp vụ (`ClassFullException`, `InvalidAgeForClassException`, `DuplicateDishException`...) kế thừa `DomainException`, nên ở giao diện chỉ cần bắt `DomainException` là bắt được tất cả. `SqliteKindergartenRepository` và `JsonKindergartenRepository` kế thừa `InMemoryKindergartenRepository`, chỉ viết lại phần lưu.
 
 ## 3.3. Đa hình
 
@@ -321,6 +357,8 @@ Muốn thêm trẻ vào lớp thì bắt buộc gọi `KindergartenClass.Enroll`
 public override string GetInfo() => $"{FullName} - SĐT: {Phone}";
 // ChildProfile
 public override string GetInfo() => $"{FullName} - {DateOfBirth:dd/MM/yyyy} - {Gender}";
+// Teacher
+public override string GetInfo() => $"{FullName} - {Qualification} - SĐT: {PhoneNumber}";
 ```
 
 `TuitionFeeCalculator` gọi `rule.GetRate(context)` trên từng `IDiscountRule` mà không cần biết đó là luật nào. `InMemoryKindergartenRepository.Save()` là phương thức `virtual`, bản SQLite và bản JSON ghi theo cách riêng.
@@ -358,11 +396,11 @@ Mỗi file một kiểu, tên file trùng tên kiểu, namespace theo thư mục
 
 ## 4.2. Dữ liệu
 
-Dữ liệu lưu trong file SQLite `data/kindergarten.db` (đường dẫn cấu hình ở `appsettings.json`). Có 8 bảng: Parents, Children, ChildAllergies, Classes, HealthChecks, Menus, Dishes, DishAllergens (xem sơ đồ database ở mục 2.2). Mỗi lần lưu, chương trình ghi lại toàn bộ trong một transaction. Lần chạy đầu, nếu chưa có file thì nạp dữ liệu mẫu: 4 phụ huynh, 10 trẻ, 4 lớp, phiếu sức khỏe 10 ngày gần nhất của 5 trẻ và thực đơn.
+Dữ liệu lưu trong file SQLite `data/kindergarten.db` (đường dẫn cấu hình ở `appsettings.json`). Có 12 bảng: Parents, Children, ChildAllergies, Teachers, Classes, HealthChecks, Attendance, Invoices, InvoiceDiscounts, Menus, Dishes, DishAllergens (xem sơ đồ database ở mục 2.2). Mỗi lần lưu, chương trình ghi lại toàn bộ trong một transaction. Lần chạy đầu, nếu chưa có file thì nạp dữ liệu mẫu: 4 phụ huynh, 10 trẻ, 5 giáo viên, 4 lớp, phiếu sức khỏe 10 ngày gần nhất của 5 trẻ, điểm danh hôm nay và thực đơn. Database của bản trước (8 bảng) được tự nâng cấp khi mở, dữ liệu cũ giữ nguyên.
 
 ## 4.3. Test tự động
 
-Nhóm em dùng xUnit, hiện có **81 test, tất cả đạt**.
+Nhóm em dùng xUnit, hiện có **98 test, tất cả đạt**.
 
 | Lớp test | Số test | Nội dung |
 |---|---|---|
@@ -371,9 +409,17 @@ Nhóm em dùng xUnit, hiện có **81 test, tất cả đạt**.
 | `HealthTests` | 10 | Biên 37,4/37,5/38,4/38,5°C, nhiệt độ và cân nặng sai, event chỉ phát khi sốt, handler lỗi không chặn handler khác |
 | `MenuTests` | 6 | Thêm món, trùng tên cùng bữa, cảnh báo dị ứng |
 | `TuitionTests` | 6 | Các trường hợp học phí tính tay, giảm cộng dồn, trần 70%, không giảm tiền ăn |
-| `ServiceTests` | 16 | Các service ở Application với kho trong bộ nhớ |
-| `JsonRepositoryTests` | 6 | Lưu rồi đọc lại bằng file JSON |
-| `SqliteRepositoryTests` | 7 | Lưu rồi đọc lại bằng SQLite |
+| `SchoolRecordTests` | 11 | Giáo viên, địa chỉ, điểm danh, hóa đơn không thu hai lần (BR10) |
+| `ServiceTests` | 19 | Các service ở Application với kho trong bộ nhớ |
+| `JsonRepositoryTests` | 7 | Lưu rồi đọc lại bằng file JSON |
+| `SqliteRepositoryTests` | 9 | Lưu rồi đọc lại bằng SQLite, nâng cấp database bản cũ |
+
+Chia theo người viết:
+
+| Thành viên | Số test | Phạm vi |
+|---|---|---|
+| Phạm Quốc Huy | 98 | Toàn bộ các lớp test ở bảng trên |
+| Phạm Nam Kha | 0 | Chưa có, phần test cho `MenuService`, `HealthService` và `RoleState` đang chờ bổ sung |
 
 Các test học phí đều tính tay trước rồi mới so, ví dụ:
 
@@ -386,11 +432,11 @@ public void Mam_22Days_Sibling2_Total3_290_000()
 
 Kết quả chạy `dotnet test --logger "console;verbosity=normal"` lưu ở `docs/test-output.txt`.
 
-**Thử cố tình làm sai quy tắc.** Em đổi mức sốt trong `DailyHealthCheck` từ `>= 37.5` thành `>= 38.0` (sai BR04) rồi chạy test: test `HealthTests.Temperature_37_5_IsFever` báo không đạt, 80 test còn lại đạt. Như vậy bộ test phát hiện được lỗi này. Sau đó em trả code về như cũ, chạy lại thì 81/81 đạt; bản sửa sai không commit.
+**Thử cố tình làm sai quy tắc** (ngày 14/12, khi có 81 test). Em đổi mức sốt trong `DailyHealthCheck` từ `>= 37.5` thành `>= 38.0` (sai BR04) rồi chạy test: test `HealthTests.Temperature_37_5_IsFever` báo không đạt, 80 test còn lại đạt. Như vậy bộ test phát hiện được lỗi này. Sau đó em trả code về như cũ, chạy lại thì 81/81 đạt; bản sửa sai không commit.
 
 ## 4.4. Kiểm thử trên giao diện
 
-Nhóm chạy web với database mới và thử lần lượt UC01–UC09, gồm cả các trường hợp nhập sai. Các thao tác được chạy bằng script Playwright điều khiển trình duyệt Edge. Kết quả: **19/19 bước đạt**. Chi tiết từng bước ở `docs/manual-test.md`. Một số bước tiêu biểu:
+Nhóm chạy web với database mới và thử lần lượt UC01–UC09, gồm cả các trường hợp nhập sai. Các thao tác được chạy bằng script Playwright điều khiển trình duyệt Edge. Kết quả: **19/19 bước đạt**. Ngày 21/12 nhóm thử thêm 8 bước cho phần giáo viên, điểm danh, thu học phí và nâng cấp database, cả 8 bước đều đạt. Chi tiết từng bước ở `docs/manual-test.md`. Một số bước tiêu biểu:
 
 | Use case | Thao tác | Kết quả |
 |---|---|---|
@@ -418,13 +464,17 @@ dotnet run --project src/Kindergarten.Web
 
 Mở trình duyệt ở địa chỉ hiện ra (mặc định `http://localhost:5194`), chọn vai trò để bắt đầu. Xóa thư mục `data/` để quay về dữ liệu mẫu.
 
+**Bản đóng gói.** Máy Windows 64-bit không cần cài .NET: giải nén `KindergartenApp_win-x64.zip`, chạy `Kindergarten.Web.exe` rồi mở `http://localhost:5000`. Database tự tạo ở `data/kindergarten.db` cạnh file exe.
+
+Bản này tạo bằng script `publish.ps1` (hoặc `publish.sh`), gộp chương trình và .NET vào một file exe; thư mục `wwwroot`, `appsettings.json` và thư viện SQLite nằm cạnh file đó. Đường dẫn trong `appsettings.json` là đường dẫn tương đối, tính từ thư mục chứa exe. Nhóm đã chép sang thư mục khác, mở từ một thư mục khác nữa và chương trình vẫn chạy đúng. Nếu không mở được database, chương trình ghi lỗi kèm đường dẫn file rồi thoát.
+
 \newpage
 
 # 5. Công cụ
 
 ## 5.1. Lịch sử git
 
-Repo có 47 commit của hai thành viên. Mỗi người làm trên nhánh riêng (`feature/layout-role-selection`, `feature/pages-ui-draft`, `feature/database`, `feature/noi-service`) rồi gộp lại. Hai người trao đổi việc cần làm và câu hỏi qua file `TRAO_DOI.md` trong repo.
+Tính đến 21/12/2026, nhánh `main` có 50 commit (theo `git shortlog -sn`): Huy 40, Kha 10. Mỗi người làm trên nhánh riêng (`feature/layout-role-selection`, `feature/pages-ui-draft`, `feature/database`, `feature/noi-service`) rồi gộp lại. Hai người trao đổi việc cần làm và câu hỏi qua file `TRAO_DOI.md` trong repo.
 
 ```
 * 46213a8 test: kiểm thử thủ công UC01-UC09, kết quả test và ảnh chụp
@@ -455,6 +505,7 @@ Nhóm ghi lại việc dùng AI trong `AI_USAGE.md`. Tóm tắt:
 - Hỏi cách viết regex kiểm tra số điện thoại, tự viết phần còn lại.
 - Hỏi cách thiết kế `RoleState` và bố cục MudBlazor cho các trang, tự kiểm thử và sửa lỗi thuộc tính.
 - Dùng Claude Code để viết repository, service, trang Lớp học, Học phí, nối service cho các trang, sơ đồ và kịch bản kiểm thử.
+- Dùng Claude Code để sửa đường dẫn và đóng gói exe, thêm giáo viên, điểm danh, hóa đơn học phí, soạn bài tập mở rộng và cập nhật báo cáo.
 
 Mọi phần AI viết đều được nhóm chạy build, chạy test và thử trên trình duyệt trước khi commit. Khi kiểm thử, nhóm vẫn phát hiện lỗi trong code do AI viết (ví dụ cảnh báo sốt chạy sai luồng khi mở hai trình duyệt), nên không thể dùng mà không kiểm tra.
 
@@ -487,13 +538,15 @@ Mọi phần AI viết đều được nhóm chạy build, chạy test và thử
 ## 7.1. Kết quả
 
 - Làm đủ 9 use case UC01–UC09 trên giao diện web, 5 vai trò với menu riêng.
-- Toàn bộ 9 quy tắc BR01–BR09 nằm ở Domain và có test, 81 test đều đạt.
+- Toàn bộ 10 quy tắc BR01–BR10 nằm ở Domain và có test, 98 test đều đạt.
+- Đóng gói được thành bản chạy trên máy Windows không cần cài .NET.
 - Áp dụng 4 mẫu thiết kế: Strategy, Observer, Repository, Facade.
 - Dữ liệu lưu bằng SQLite, đổi cách lưu không phải sửa service.
 
 ## 7.2. Hạn chế
 
 - Chưa có đăng nhập thật, ai cũng chọn được mọi vai trò. Phụ huynh xem được thông tin con của phụ huynh khác.
+- Điểm danh và phiếu sức khỏe nhập riêng, hệ thống chưa kiểm tra hai bên có khớp nhau không. Học phí chưa hoàn lại hay sửa được sau khi thu.
 - Cảnh báo sốt chỉ hiện trên web, chưa gửi tin nhắn hay email cho phụ huynh.
 - Mỗi lần lưu ghi lại toàn bộ database, chỉ phù hợp với trường quy mô nhỏ.
 - Chưa có test tự động cho giao diện; phần giao diện mới được kiểm thử theo kịch bản.

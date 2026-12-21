@@ -3,14 +3,14 @@ Mã sinh viên: 202418915
 Họ tên:       Phạm Quốc Huy
 *************************************************/
 
-using System.Text.RegularExpressions;
+using Kindergarten.Domain.Rules;
 
 namespace Kindergarten.Domain.Entities;
 
 /// <summary>
 /// Phụ huynh của trẻ.
 /// </summary>
-public sealed partial class Parent : Person
+public sealed class Parent : Person
 {
     private readonly List<ChildProfile> _children = [];
     private string _phone = null!;
@@ -21,18 +21,13 @@ public sealed partial class Parent : Person
     public string Phone
     {
         get => _phone;
-        set
-        {
-            if (!PhoneRegex().IsMatch(value))
-                throw new ArgumentException("Số điện thoại phải gồm 10 chữ số và bắt đầu bằng 0.", nameof(value));
-            _phone = value;
-        }
+        set => _phone = PhoneRules.Check(value);
     }
 
     /// <summary>
     /// Địa chỉ.
     /// </summary>
-    public string Address { get; set; }
+    public Address Address { get; set; }
 
     /// <summary>
     /// Danh sách con của phụ huynh.
@@ -46,7 +41,7 @@ public sealed partial class Parent : Person
         : base(id, fullName)
     {
         Phone = phone;
-        Address = address;
+        Address = Address.Parse(address);
     }
 
     /// <summary>
@@ -77,7 +72,4 @@ public sealed partial class Parent : Person
 
     /// <inheritdoc />
     public override string GetInfo() => $"{FullName} - SĐT: {Phone}";
-
-    [GeneratedRegex(@"^0\d{9}$")]
-    private static partial Regex PhoneRegex();
 }

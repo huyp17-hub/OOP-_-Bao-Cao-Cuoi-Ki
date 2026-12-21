@@ -7,5 +7,11 @@ using Kindergarten.Domain.Enums;
 
 namespace Kindergarten.Infrastructure.Persistence.Dto;
 
-/// <summary>Lớp học trong file JSON, chỉ giữ mã các trẻ trong lớp.</summary>
-public sealed record ClassDto(string Id, string Name, Grade Grade, string TeacherName, List<string> ChildIds);
+/// <summary>Lớp học trong file JSON, chỉ giữ mã các trẻ và mã giáo viên chủ nhiệm.</summary>
+public sealed record ClassDto(
+    string Id,
+    string Name,
+    Grade Grade,
+    string TeacherName,
+    List<string> ChildIds,
+    string? TeacherId = null);

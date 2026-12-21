@@ -10,10 +10,21 @@ classDiagram
     }
     class Parent {
         +string Phone
-        +string Address
+        +Address Address
         +IReadOnlyList~ChildProfile~ Children
         ~AddChild(ChildProfile)
         +GetSiblingOrder(ChildProfile) int
+        +GetInfo() string
+    }
+    class Address {
+        <<record>>
+        +string Detail
+        +string City
+        +Parse(string)$ Address
+    }
+    class Teacher {
+        +string Qualification
+        +string PhoneNumber
         +GetInfo() string
     }
     class ChildProfile {
@@ -34,6 +45,7 @@ classDiagram
         +string Name
         +Grade Grade
         +string TeacherName
+        +Teacher? HomeroomTeacher
         +int Capacity
         +bool IsFull
         +Enroll(ChildProfile, DateOnly)
@@ -53,6 +65,12 @@ classDiagram
         +double Weight
         +string? Note
         +HealthStatus Status
+    }
+    class AttendanceRecord {
+        +string ChildId
+        +DateOnly Date
+        +bool IsPresent
+        +string? Reason
     }
     class HealthMonitor {
         <<Observer - Subject>>
@@ -114,12 +132,25 @@ classDiagram
         +decimal DiscountAmount
         +decimal Total
     }
+    class TuitionInvoice {
+        +string ChildId
+        +DateOnly Month
+        +TuitionBreakdown Breakdown
+        +bool IsPaid
+        +MarkPaid()
+    }
     class DomainException {
         +string RuleCode
     }
 
     Person <|-- Parent
     Person <|-- ChildProfile
+    Person <|-- Teacher
+    Parent *-- Address
+    KindergartenClass "0..*" --> "0..1" Teacher : chủ nhiệm
+    AttendanceRecord ..> ChildProfile : ChildId
+    TuitionInvoice *-- TuitionBreakdown
+    TuitionInvoice ..> InvoiceAlreadyPaidException : ném khi thu hai lần
     Parent "1" --> "0..*" ChildProfile : có con
     KindergartenClass "1" o-- "0..*" ChildProfile : gồm
     KindergartenClass ..> GradeRules : kiểm tra khối, sĩ số
@@ -137,3 +168,4 @@ classDiagram
     DomainException <|-- ChildAlreadyEnrolledException
     DomainException <|-- InvalidHealthDataException
     DomainException <|-- DuplicateDishException
+    DomainException <|-- InvoiceAlreadyPaidException

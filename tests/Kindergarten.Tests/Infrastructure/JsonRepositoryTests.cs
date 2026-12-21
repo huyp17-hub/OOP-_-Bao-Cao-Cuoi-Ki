@@ -3,8 +3,10 @@ Mã sinh viên: 202418915
 Họ tên:       Phạm Quốc Huy
 *************************************************/
 
+using Kindergarten.Application.Services;
 using Kindergarten.Domain.Entities;
 using Kindergarten.Domain.Enums;
+using Kindergarten.Domain.Tuition;
 using Kindergarten.Infrastructure.Persistence;
 
 namespace Kindergarten.Tests.Infrastructure;
@@ -97,6 +99,26 @@ public sealed class JsonRepositoryTests : IDisposable
         var reloaded = new JsonKindergartenRepository(FilePath);
 
         Assert.Equal(nhaTre.Id, reloaded.Children.Single(c => c.Id == "TR999").ClassId);
+    }
+
+    [Fact]
+    public void Reload_KeepsTeacherAttendanceAndInvoice()
+    {
+        var repo = new JsonKindergartenRepository(FilePath);
+        new EnrollmentService(repo).AssignTeacher("L01", "GV005");
+        new AttendanceService(repo).Mark("TR008", Today, isPresent: false, "Ốm");
+        var tuition = new TuitionService(repo, new TuitionFeeCalculator([new SiblingDiscountRule(), new PolicyDiscountRule()]));
+        var paid = tuition.Pay("TR002", Today.Year, Today.Month).Breakdown;
+
+        var reloaded = new JsonKindergartenRepository(FilePath);
+
+        Assert.Equal("Ngô Thị Yến", reloaded.Classes.Single(c => c.Id == "L01").HomeroomTeacher?.FullName);
+        Assert.Equal("Ốm", reloaded.AttendanceRecords.Single(a => a.ChildId == "TR008").Reason);
+        var invoice = Assert.Single(reloaded.Invoices);
+        Assert.True(invoice.IsPaid);
+        Assert.NotEmpty(paid.Discounts);
+        Assert.Equal(paid.Discounts, invoice.Breakdown.Discounts);
+        Assert.Equal(paid with { Discounts = [] }, invoice.Breakdown with { Discounts = [] });
     }
 
     [Fact]

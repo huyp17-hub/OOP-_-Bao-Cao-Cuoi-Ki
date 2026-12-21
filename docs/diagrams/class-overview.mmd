@@ -8,6 +8,7 @@ classDiagram
     namespace Application {
         class ChildService
         class EnrollmentService
+        class AttendanceService
         class HealthService
         class MenuService
         class TuitionService
@@ -26,6 +27,9 @@ classDiagram
         class ChildProfile
         class Parent
         class KindergartenClass
+        class Teacher
+        class AttendanceRecord
+        class TuitionInvoice
         class HealthMonitor
         class NutritionMenu
         class TuitionFeeCalculator
@@ -36,6 +40,7 @@ classDiagram
 
     Pages ..> ChildService
     Pages ..> EnrollmentService
+    Pages ..> AttendanceService
     Pages ..> HealthService
     Pages ..> MenuService
     Pages ..> TuitionService
@@ -43,6 +48,8 @@ classDiagram
     Pages ..> RoleState
     ChildService ..> IKindergartenRepository
     EnrollmentService ..> IKindergartenRepository
+    AttendanceService ..> IKindergartenRepository
+    AttendanceService ..> AttendanceRecord
     HealthService ..> IKindergartenRepository
     HealthService ..> HealthMonitor
     MenuService ..> IKindergartenRepository
@@ -54,6 +61,8 @@ classDiagram
     InMemoryKindergartenRepository <|-- JsonKindergartenRepository
     InMemoryKindergartenRepository ..> SeedData
     EnrollmentService ..> KindergartenClass
+    EnrollmentService ..> Teacher
+    TuitionService ..> TuitionInvoice
     ChildService ..> ChildProfile
     ChildService ..> Parent
     MenuService ..> NutritionMenu

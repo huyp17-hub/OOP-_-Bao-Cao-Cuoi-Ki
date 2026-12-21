@@ -37,6 +37,26 @@ public sealed class EnrollmentService
         return kindergartenClass;
     }
 
+    /// <summary>Lấy danh sách giáo viên.</summary>
+    public IReadOnlyList<Teacher> GetTeachers() => _repository.Teachers;
+
+    /// <summary>Thêm giáo viên, mã tự sinh.</summary>
+    public Teacher AddTeacher(string fullName, string qualification, string phoneNumber)
+    {
+        var id = _repository.Teachers.Select(t => t.Id).NextId("GV", 3);
+        var teacher = new Teacher(id, fullName, qualification, phoneNumber);
+        _repository.AddTeacher(teacher);
+        _repository.Save();
+        return teacher;
+    }
+
+    /// <summary>Phân công giáo viên chủ nhiệm cho lớp.</summary>
+    public void AssignTeacher(string classId, string teacherId)
+    {
+        _repository.FindClass(classId).HomeroomTeacher = _repository.FindTeacher(teacherId);
+        _repository.Save();
+    }
+
     /// <summary>Các lớp đúng khối tuổi của trẻ và còn chỗ.</summary>
     public IReadOnlyList<KindergartenClass> GetSuitableClasses(string childId)
     {

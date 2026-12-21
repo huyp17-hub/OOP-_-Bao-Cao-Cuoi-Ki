@@ -30,12 +30,12 @@ Sơ đồ: `docs/diagrams/usecase.puml`.
 |---|---|---|---|---|
 | UC01 | Quản lý hồ sơ trẻ | Quản lý | Thêm, sửa, tìm kiếm trẻ; ghi dị ứng, diện chính sách | – |
 | UC02 | Quản lý phụ huynh | Quản lý | Thêm, sửa phụ huynh; xem số con | – |
-| UC03 | Xếp lớp | Quản lý | Xếp trẻ chưa có lớp vào lớp, gỡ trẻ khỏi lớp, thêm lớp | BR01–BR03 |
+| UC03 | Xếp lớp | Quản lý | Xếp trẻ chưa có lớp vào lớp, gỡ trẻ khỏi lớp, thêm lớp; thêm và phân công giáo viên, điểm danh | BR01–BR03 |
 | UC04 | Kiểm tra sức khỏe hằng ngày | Giáo viên | Nhập nhiệt độ, cân nặng, ghi chú cho trẻ trong lớp | BR05 |
 | UC05 | Cảnh báo sốt | Giáo viên (hệ thống tự báo) | Trẻ sốt thì hiện cảnh báo, sốt cao thì yêu cầu đón về | BR04 |
 | UC06 | Lập thực đơn | Nhân viên dinh dưỡng | Thêm, xóa món theo ngày và bữa | BR06 |
 | UC07 | Kiểm tra dị ứng | Nhân viên dinh dưỡng | Liệt kê trẻ trong lớp bị dị ứng với món trong ngày | BR06 |
-| UC08 | Tính học phí | Kế toán | Tính học phí tháng cho từng trẻ, xem chi tiết giảm trừ | BR07–BR09 |
+| UC08 | Tính học phí | Kế toán | Tính học phí tháng cho từng trẻ, xem chi tiết giảm trừ, thu tiền | BR07–BR10 |
 | UC09 | Xem thông tin con | Phụ huynh | Xem hồ sơ, lớp, sức khỏe 7 ngày, học phí tháng của con | – |
 
 ## 4. Đặc tả use case chính
@@ -102,13 +102,19 @@ Sơ đồ: `docs/diagrams/usecase.puml`.
 
 | Thực thể | Thuộc tính chính | Quan hệ |
 |---|---|---|
-| `Person` (trừu tượng) | Mã, họ tên | Lớp cha của `Parent` và `ChildProfile` |
+| `Person` (trừu tượng) | Mã, họ tên | Lớp cha của `Parent`, `ChildProfile` và `Teacher` |
 | `Parent` | Số điện thoại (10 số, bắt đầu bằng 0), địa chỉ | Có nhiều `ChildProfile` |
 | `ChildProfile` | Ngày sinh, giới tính, diện chính sách, danh sách chất dị ứng, mã lớp | Thuộc một `Parent`, thuộc tối đa một lớp |
-| `KindergartenClass` | Mã, tên, khối, giáo viên, sức chứa | Có nhiều `ChildProfile` |
+| `KindergartenClass` | Mã, tên, khối, giáo viên, sức chứa | Có nhiều `ChildProfile`, có tối đa một `Teacher` chủ nhiệm |
 | `DailyHealthCheck` | Mã trẻ, ngày, nhiệt độ, cân nặng, ghi chú, tình trạng | Thuộc một trẻ |
 | `NutritionMenu` | Ngày, các món theo bữa | Có nhiều `Dish` |
 | `Dish` | Tên, năng lượng (kcal), các chất gây dị ứng | Thuộc một bữa của thực đơn |
+| `Teacher` | Trình độ, số điện thoại | Kế thừa `Person`, chủ nhiệm nhiều `KindergartenClass` |
+| `Address` | Địa chỉ chi tiết, tỉnh/thành phố | Value object, thuộc `Parent` |
+| `AttendanceRecord` | Mã trẻ, ngày, có mặt/vắng, lý do | Thuộc một trẻ |
+| `TuitionInvoice` | Mã trẻ, tháng, bảng tính, đã thu hay chưa | Thuộc một trẻ, gồm một `TuitionBreakdown` |
+
+Điểm danh chỉ để theo dõi có mặt/vắng. Số ngày tính tiền ăn vẫn đếm theo phiếu sức khỏe (BR07).
 
 Ngoài ra có các lớp xử lý nghiệp vụ: `HealthMonitor` (phát cảnh báo sốt), `TuitionFeeCalculator` cùng các luật giảm `IDiscountRule` (giảm con thứ hai, giảm diện chính sách).
 
@@ -125,6 +131,7 @@ Ngoài ra có các lớp xử lý nghiệp vụ: `HealthMonitor` (phát cảnh b
 | BR07 | Học phí tháng = học phí cơ bản theo khối + 35.000đ × số ngày đi học (số ngày có phiếu kiểm tra sức khỏe trong tháng) |
 | BR08 | Con thứ hai trở đi trong gia đình (xếp theo ngày sinh, lớn nhất là con thứ nhất): giảm 10% học phí cơ bản |
 | BR09 | Diện chính sách: giảm 50% học phí cơ bản. Các khoản giảm cộng dồn, tối đa 70%. Giảm trừ chỉ áp dụng cho học phí cơ bản, không áp dụng cho tiền ăn |
+| BR10 | Học phí mỗi tháng của một trẻ chỉ thu một lần. Đã thu thì giữ nguyên số tiền trên hóa đơn |
 
 Học phí cơ bản: Nhà trẻ 3.000.000đ · Mầm 2.800.000đ · Chồi 2.600.000đ · Lá 2.500.000đ.
 

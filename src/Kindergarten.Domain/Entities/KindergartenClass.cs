@@ -15,6 +15,7 @@ namespace Kindergarten.Domain.Entities;
 public sealed class KindergartenClass
 {
     private readonly List<ChildProfile> _children = [];
+    private Teacher? _homeroomTeacher;
 
     /// <summary>Mã lớp.</summary>
     public string Id { get; }
@@ -27,6 +28,20 @@ public sealed class KindergartenClass
 
     /// <summary>Tên giáo viên chủ nhiệm.</summary>
     public string TeacherName { get; set; }
+
+    /// <summary>
+    /// Giáo viên chủ nhiệm, null nếu chưa phân công. Phân công thì <see cref="TeacherName"/> đổi theo.
+    /// </summary>
+    public Teacher? HomeroomTeacher
+    {
+        get => _homeroomTeacher;
+        set
+        {
+            _homeroomTeacher = value;
+            if (value is not null)
+                TeacherName = value.FullName;
+        }
+    }
 
     /// <summary>Sĩ số tối đa theo quy định của khối.</summary>
     public int Capacity { get; }

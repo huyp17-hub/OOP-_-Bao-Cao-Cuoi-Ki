@@ -4,6 +4,7 @@ Họ tên:       Phạm Quốc Huy
 *************************************************/
 
 using Kindergarten.Domain.Enums;
+using Kindergarten.Domain.Tuition;
 using Kindergarten.Infrastructure.Persistence.Dto;
 using Microsoft.Data.Sqlite;
 
@@ -22,10 +23,14 @@ public sealed class SqliteKindergartenRepository : InMemoryKindergartenRepositor
         DELETE FROM DishAllergens;
         DELETE FROM Dishes;
         DELETE FROM Menus;
+        DELETE FROM InvoiceDiscounts;
+        DELETE FROM Invoices;
+        DELETE FROM Attendance;
         DELETE FROM HealthChecks;
         DELETE FROM ChildAllergies;
         DELETE FROM Children;
         DELETE FROM Classes;
+        DELETE FROM Teachers;
         DELETE FROM Parents;
         """;
 
@@ -48,14 +53,19 @@ public sealed class SqliteKindergartenRepository : InMemoryKindergartenRepositor
             Pooling = false
         }.ToString();
 
-        // user_version bằng 0 nghĩa là database mới, chưa khởi tạo xong
+        // user_version bằng 0 nghĩa là database mới, chưa khởi tạo xong.
+        // Bản 1 chưa có giáo viên, điểm danh, hóa đơn; bản 2 là hiện tại
         using var connection = Open();
-        if (Convert.ToInt32(Scalar(connection, "PRAGMA user_version")) == 0)
+        var version = Convert.ToInt32(Scalar(connection, "PRAGMA user_version"));
+        if (version == 1)
+            UpgradeToVersion2(connection);
+
+        if (version == 0)
         {
             Execute(connection, null, ReadSchema());
             SeedData.Fill(this, DateOnly.FromDateTime(DateTime.Today));
             Save();
-            Execute(connection, null, "PRAGMA user_version = 1");
+            Execute(connection, null, "PRAGMA user_version = 2");
         }
         else
         {
@@ -79,6 +89,18 @@ public sealed class SqliteKindergartenRepository : InMemoryKindergartenRepositor
         }
     }
 
+    /// <summary>
+    /// Nâng cấp database bản 1: thêm bảng mới và cột TeacherId, giữ nguyên dữ liệu cũ.
+    /// </summary>
+    private static void UpgradeToVersion2(SqliteConnection connection)
+    {
+        using var transaction = connection.BeginTransaction();
+        Execute(connection, transaction, ReadSchema());
+        Execute(connection, transaction, "ALTER TABLE Classes ADD COLUMN TeacherId TEXT REFERENCES Teachers (Id)");
+        Execute(connection, transaction, "PRAGMA user_version = 2");
+        transaction.Commit();
+    }
+
     private static void WriteAll(SqliteConnection connection, SqliteTransaction transaction, KindergartenDataDto data)
     {
         // Luôn truyền dữ liệu qua tham số, không ghép chuỗi, để tránh SQL injection
@@ -91,8 +113,11 @@ public sealed class SqliteKindergartenRepository : InMemoryKindergartenRepositor
         foreach (var p in data.Parents)
             Insert("Parents (Id, FullName, Phone, Address)", p.Id, p.FullName, p.Phone, p.Address);
 
+        foreach (var t in data.Teachers ?? [])
+            Insert("Teachers (Id, FullName, Qualification, PhoneNumber)", t.Id, t.FullName, t.Qualification, t.PhoneNumber);
+
         foreach (var k in data.Classes)
-            Insert("Classes (Id, Name, Grade, TeacherName)", k.Id, k.Name, k.Grade.ToString(), k.TeacherName);
+            Insert("Classes (Id, Name, Grade, TeacherName, TeacherId)", k.Id, k.Name, k.Grade.ToString(), k.TeacherName, k.TeacherId);
 
         var classIds = data.Classes
             .SelectMany(k => k.ChildIds.Select(childId => (childId, k.Id)))
@@ -109,6 +134,18 @@ public sealed class SqliteKindergartenRepository : InMemoryKindergartenRepositor
 
         foreach (var h in data.HealthChecks)
             Insert("HealthChecks (ChildId, Date, Temperature, Weight, Note)", h.ChildId, h.Date, h.Temperature, h.Weight, h.Note);
+
+        foreach (var a in data.Attendance ?? [])
+            Insert("Attendance (ChildId, Date, IsPresent, Reason)", a.ChildId, a.Date, a.IsPresent, a.Reason);
+
+        foreach (var i in data.Invoices ?? [])
+        {
+            var b = i.Breakdown;
+            Insert("Invoices (ChildId, Month, IsPaid, BaseFee, MealFee, TotalRate, DiscountAmount, Total)",
+                i.ChildId, i.Month, i.IsPaid, b.BaseFee, b.MealFee, b.TotalRate, b.DiscountAmount, b.Total);
+            foreach (var line in b.Discounts)
+                Insert("InvoiceDiscounts (ChildId, Month, Name, Rate, Amount)", i.ChildId, i.Month, line.Name, line.Rate, line.Amount);
+        }
 
         foreach (var m in data.Menus)
         {
@@ -142,20 +179,37 @@ public sealed class SqliteKindergartenRepository : InMemoryKindergartenRepositor
                     [.. dishAllergens[(r.GetString(0), r.GetString(1), r.GetString(2))]])))
             .ToLookup(x => x.Date, x => x.Dish);
 
+        var invoiceDiscounts = Query(connection, "SELECT ChildId, Month, Name, Rate, Amount FROM InvoiceDiscounts ORDER BY rowid",
+                r => (Key: (r.GetString(0), r.GetString(1)), Line: new DiscountLine(r.GetString(2), r.GetDecimal(3), r.GetDecimal(4))))
+            .ToLookup(x => x.Key, x => x.Line);
+
         return new KindergartenDataDto(
             Query(connection, "SELECT Id, FullName, Phone, Address FROM Parents ORDER BY rowid",
                 r => new ParentDto(r.GetString(0), r.GetString(1), r.GetString(2), r.GetString(3))),
             Query(connection, "SELECT Id, FullName, DateOfBirth, Gender, ParentId, IsPolicyBeneficiary FROM Children ORDER BY rowid",
                 r => new ChildDto(r.GetString(0), r.GetString(1), r.GetFieldValue<DateOnly>(2),
                     Enum.Parse<Gender>(r.GetString(3)), r.GetString(4), r.GetBoolean(5), [.. childAllergies[r.GetString(0)]])),
-            Query(connection, "SELECT Id, Name, Grade, TeacherName FROM Classes ORDER BY rowid",
+            Query(connection, "SELECT Id, Name, Grade, TeacherName, TeacherId FROM Classes ORDER BY rowid",
                 r => new ClassDto(r.GetString(0), r.GetString(1), Enum.Parse<Grade>(r.GetString(2)), r.GetString(3),
-                    [.. childrenOfClass[r.GetString(0)]])),
+                    [.. childrenOfClass[r.GetString(0)]], r.IsDBNull(4) ? null : r.GetString(4))),
             Query(connection, "SELECT ChildId, Date, Temperature, Weight, Note FROM HealthChecks ORDER BY rowid",
                 r => new HealthCheckDto(r.GetString(0), r.GetFieldValue<DateOnly>(1), r.GetDouble(2), r.GetDouble(3),
                     r.IsDBNull(4) ? null : r.GetString(4))),
             Query(connection, "SELECT Date FROM Menus ORDER BY rowid",
-                r => r.GetFieldValue<DateOnly>(0)).ConvertAll(date => new MenuDto(date, [.. dishes[date]])));
+                r => r.GetFieldValue<DateOnly>(0)).ConvertAll(date => new MenuDto(date, [.. dishes[date]])),
+            Query(connection, "SELECT Id, FullName, Qualification, PhoneNumber FROM Teachers ORDER BY rowid",
+                r => new TeacherDto(r.GetString(0), r.GetString(1), r.GetString(2), r.GetString(3))),
+            Query(connection, "SELECT ChildId, Date, IsPresent, Reason FROM Attendance ORDER BY rowid",
+                r => new AttendanceDto(r.GetString(0), r.GetFieldValue<DateOnly>(1), r.GetBoolean(2),
+                    r.IsDBNull(3) ? null : r.GetString(3))),
+            Query(connection, """
+                SELECT ChildId, Month, IsPaid, BaseFee, MealFee, TotalRate, DiscountAmount, Total
+                FROM Invoices ORDER BY rowid
+                """,
+                r => new InvoiceDto(r.GetString(0), r.GetFieldValue<DateOnly>(1), r.GetBoolean(2),
+                    new TuitionBreakdown(r.GetDecimal(3), r.GetDecimal(4),
+                        [.. invoiceDiscounts[(r.GetString(0), r.GetString(1))]],
+                        r.GetDecimal(5), r.GetDecimal(6), r.GetDecimal(7)))));
     }
 
     private SqliteConnection Open()
