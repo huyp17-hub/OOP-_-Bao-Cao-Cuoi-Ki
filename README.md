@@ -39,6 +39,19 @@ Mở trình duyệt ở địa chỉ hiện trong cửa sổ lệnh (mặc đị
 
 Lần chạy đầu, chương trình tự tạo file `data/kindergarten.db` và nạp dữ liệu mẫu: 4 phụ huynh, 10 trẻ, 4 lớp (Nhà trẻ 1, Mầm 1, Chồi 1, Lá 1), phiếu sức khỏe và thực đơn. Muốn quay về dữ liệu mẫu thì xóa thư mục `data/` rồi chạy lại.
 
+## Chạy bản đóng gói
+
+Dùng cho máy Windows 64-bit, không cần cài .NET.
+
+1. Tải `KindergartenApp_win-x64.zip` ở mục [Releases](https://github.com/huyp17-hub/OOP-_-Bao-Cao-Cuoi-Ki/releases) của repo.
+2. Giải nén ra một thư mục có quyền ghi (không để trong `Program Files`).
+3. Chạy `Kindergarten.Web.exe`, giữ cửa sổ lệnh mở.
+4. Mở trình duyệt ở `http://localhost:5000`.
+
+Database nằm ở `data/kindergarten.db` cạnh file exe, lần chạy đầu tự tạo kèm dữ liệu mẫu. Nếu cổng 5000 đang bận thì chạy `Kindergarten.Web.exe --urls http://localhost:5050`.
+
+Tự đóng gói từ mã nguồn: chạy `./publish.ps1` (Windows) hoặc `./publish.sh`. Kết quả nằm ở `publish/win-x64`, file zip ở `publish/KindergartenApp_win-x64.zip`.
+
 ## Cấu trúc thư mục
 
 ```
