@@ -1,0 +1,34 @@
+sequenceDiagram
+    autonumber
+    actor DD as Nhân viên dinh dưỡng
+    participant UI as Menu.razor
+    participant MS as MenuService
+    participant Repo as IKindergartenRepository
+    participant Menu as NutritionMenu
+
+    DD->>UI: Chọn ngày, nhập món, bấm "Thêm món"
+    UI->>MS: AddDish(date, meal, name, calories, allergens)
+    MS->>Repo: Menus (GetMenu theo date)
+    Repo-->>MS: menu (hoặc new NutritionMenu)
+    MS->>Menu: AddDish(meal, new Dish(...))
+    alt Trùng tên món trong cùng bữa
+        Menu-->>UI: DuplicateDishException [BR06]
+        Note over UI,DD: Ngoại lệ được bắt ở Menu.razor và hiện bằng Snackbar
+    else Hợp lệ
+        Menu-->>MS: đã thêm món
+        MS->>Repo: AddOrReplaceMenu(menu)
+        MS->>Repo: Save()
+        MS-->>UI: xong
+        UI->>MS: GetMenu(date)
+        MS-->>UI: thực đơn mới nhất
+        UI->>MS: GetAllergyWarnings(date, classId)
+        MS->>Repo: FindClass(classId)
+        Repo-->>MS: lớp (danh sách Children)
+        MS->>Menu: FindAllergyWarnings(children)
+        loop Mỗi món, mỗi trẻ và từng chất dị ứng của trẻ
+            Menu->>Menu: dish.ContainsAllergen(allergen) → new AllergyWarning
+        end
+        Menu-->>MS: danh sách AllergyWarning
+        MS-->>UI: danh sách AllergyWarning
+        UI-->>DD: Hiện thực đơn và cảnh báo dị ứng (nếu có)
+    end
