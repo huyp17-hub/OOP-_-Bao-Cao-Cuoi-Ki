@@ -20,9 +20,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="..\..\src\Kindergarten.Domain\Kindergarten.Domain.csproj" />
     <ProjectReference Include="..\..\src\Kindergarten.Application\Kindergarten.Application.csproj" />
     <ProjectReference Include="..\..\src\Kindergarten.Infrastructure\Kindergarten.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Kindergarten.Web\Kindergarten.Web.csproj" />
   </ItemGroup>
 
 </Project>
