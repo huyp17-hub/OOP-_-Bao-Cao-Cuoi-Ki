@@ -10,3 +10,4 @@
 | 14/12/2026 | Nhờ Claude Code review và gộp nhánh của Kha, viết kịch bản kiểm thử, sơ đồ, README và bản nháp báo cáo | Code, sơ đồ và nội dung | Đã chạy build, test, kiểm thử trên trình duyệt và đọc lại báo cáo |
 | 21/12/2026 | Huy nhờ Claude Code sửa đường dẫn dữ liệu và viết script đóng gói exe (T3) | Sửa `Program.cs`, `appsettings`, `publish.ps1`, `publish.sh` | Chạy 81 test, chạy exe ở thư mục khác, thử database hỏng |
 | 21/12/2026 | Huy nhờ Claude Code thêm giáo viên, điểm danh, địa chỉ, hóa đơn học phí BR10 (T5) | Code Domain, service, SQLite, trang Lớp học và Học phí, 17 test, sơ đồ | Chạy 98 test, thử trên trình duyệt, thử nâng cấp bản sao database cũ |
+| 21/12/2026 | Huy nhờ Claude Code soạn 2 bài tập mở rộng `docs/mo-rong.md` (T4) | Đề bài, code mẫu, 3 test | Làm thử trên nhánh nháp, 101 test đạt, đã xóa nhánh nháp |
