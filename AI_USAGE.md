@@ -11,3 +11,4 @@
 | 21/12/2026 | Huy nhờ Claude Code sửa đường dẫn dữ liệu và viết script đóng gói exe (T3) | Sửa `Program.cs`, `appsettings`, `publish.ps1`, `publish.sh` | Chạy 81 test, chạy exe ở thư mục khác, thử database hỏng |
 | 21/12/2026 | Huy nhờ Claude Code thêm giáo viên, điểm danh, địa chỉ, hóa đơn học phí BR10 (T5) | Code Domain, service, SQLite, trang Lớp học và Học phí, 17 test, sơ đồ | Chạy 98 test, thử trên trình duyệt, thử nâng cấp bản sao database cũ |
 | 21/12/2026 | Huy nhờ Claude Code soạn 2 bài tập mở rộng `docs/mo-rong.md` (T4) | Đề bài, code mẫu, 3 test | Làm thử trên nhánh nháp, 101 test đạt, đã xóa nhánh nháp |
+| 21/12/2026 | Huy nhờ Claude Code cập nhật báo cáo, README và bảng minh chứng `docs/CHECKLIST.md` (T6) | Nội dung, số trang, xuất lại Word và PDF | Đối chiếu số test, số commit và tên lớp với code; cần đọc lại trước khi nộp |
