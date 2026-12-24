@@ -1,0 +1,42 @@
+sequenceDiagram
+    autonumber
+    actor PH as Phụ huynh
+    participant UI as ParentPortal.razor
+    participant CS as ChildService
+    participant ES as EnrollmentService
+    participant HS as HealthService
+    participant TS as TuitionService
+    participant Repo as IKindergartenRepository
+
+    PH->>UI: Mở trang Cổng phụ huynh
+    UI->>CS: GetParents()
+    CS->>Repo: Parents
+    Repo-->>CS: danh sách Parent (kèm Children)
+    CS-->>UI: danh sách phụ huynh và danh sách con
+    UI->>ES: GetClasses()
+    ES->>Repo: Classes
+    Repo-->>ES: danh sách lớp
+    ES-->>UI: ánh xạ tên lớp theo ClassId
+
+    PH->>UI: Chọn phụ huynh, chọn con, chọn tháng/năm
+    Note over UI: ReloadChildPortalData() → ReloadTuition()
+    UI->>HS: GetHistory(childId, 7)
+    HS->>Repo: HealthChecks
+    Repo-->>HS: các phiếu trong 7 ngày gần nhất
+    HS-->>UI: danh sách DailyHealthCheck (mới nhất ở đầu)
+
+    UI->>TS: CountDaysAttended(childId, year, month)
+    TS->>Repo: HealthChecks
+    Repo-->>TS: số ngày có phiếu sức khỏe [BR07]
+    TS-->>UI: daysAttended
+
+    UI->>TS: Calculate(childId, year, month)
+    TS->>Repo: FindChild(childId)
+    Repo-->>TS: child
+    alt Chưa có lớp và tuổi ngoài 18–71 tháng
+        TS-->>UI: DomainException [BR01]
+        UI-->>PH: Snackbar báo lỗi, hiện hồ sơ con và sức khỏe 7 ngày
+    else Hợp lệ
+        TS-->>UI: TuitionBreakdown
+        UI-->>PH: Hiện hồ sơ con, lịch sử sức khỏe 7 ngày và chi tiết học phí
+    end
