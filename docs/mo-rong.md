@@ -139,11 +139,11 @@ Chính sách 50% cộng con giáo viên 20% mới đúng bằng 70%, chưa vư�
 
 | File | Việc | Số dòng |
 |---|---|---|
-| `src/Kindergarten.Infrastructure/FeverLogListener.cs` | Tạo mới | 37 |
+| `src/Kindergarten.Infrastructure/FeverLogListener.cs` | Tạo mới | 40 |
 | `src/Kindergarten.Web/Program.cs` | Đăng ký và tạo listener | 7 |
-| `tests/Kindergarten.Tests/Infrastructure/FeverLogListenerTests.cs` | Tạo mới, 1 test | 36 |
+| `tests/Kindergarten.Tests/Infrastructure/FeverLogListenerTests.cs` | Tạo mới, 1 test | 44 |
 
-**Bước 1.** Tạo `FeverLogListener.cs`. Đặt ở Infrastructure vì lớp này ghi file:
+**Bước 1.** Tạo `FeverLogListener.cs`. Đặt ở tầng `Infrastructure` vì lớp này thực hiện thao tác ghi file:
 
 ```csharp
 /*************************************************
@@ -168,6 +168,9 @@ public sealed class FeverLogListener : IDisposable
     /// <summary>Bắt đầu nghe sự kiện, ghi vào file ở đường dẫn cho trước.</summary>
     public FeverLogListener(HealthMonitor monitor, string filePath)
     {
+        ArgumentNullException.ThrowIfNull(monitor);
+        ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
+
         _monitor = monitor;
         _filePath = filePath;
         _monitor.FeverDetected += OnFeverDetected;
@@ -178,7 +181,7 @@ public sealed class FeverLogListener : IDisposable
 
     private void OnFeverDetected(object? sender, FeverDetectedEventArgs e)
     {
-        var line = $"[{DateTime.Now:HH:mm}] Trẻ {e.Child.FullName} sốt {e.Check.Temperature} độ";
+        var line = $"[{DateTime.Now:HH:mm}] Trẻ {e.Child.FullName} sốt {e.Check.Temperature:0.0} độ";
         lock (_lock)
             File.AppendAllText(_filePath, line + Environment.NewLine);
     }
@@ -202,7 +205,7 @@ builder.Services.AddSingleton(services => new FeverLogListener(
 
 Cần dòng này vì singleton chỉ được tạo khi có nơi dùng tới. Không ai gọi `FeverLogListener`, nên nếu bỏ dòng này thì nó không bao giờ đăng ký nghe.
 
-**Bước 4.** Tạo `FeverLogListenerTests.cs`:
+**Bước 4.** Tạo `FeverLogListenerTests.cs` (theo cấu trúc Arrange–Act–Assert):
 
 ```csharp
 /*************************************************
@@ -217,34 +220,43 @@ using Kindergarten.Infrastructure;
 namespace Kindergarten.Tests.Infrastructure;
 
 /// <summary>
-/// Test ghi nhật ký khi trẻ sốt.
+/// Kiểm thử ghi nhật ký khi trẻ sốt qua sự kiện FeverDetected.
 /// </summary>
 public sealed class FeverLogListenerTests : IDisposable
 {
     private readonly string _filePath = Path.GetTempFileName();
 
-    public void Dispose() => File.Delete(_filePath);
+    /// <summary>Xóa file tạm sau khi chạy xong test.</summary>
+    public void Dispose()
+    {
+        if (File.Exists(_filePath))
+            File.Delete(_filePath);
+    }
 
     [Fact]
     public void Record_Fever_WritesOneLine()
     {
+        // Arrange
         var today = DateOnly.FromDateTime(DateTime.Today);
         var parent = new Parent("PH001", "Nguyễn Văn A", "0912345678", "Hà Nội");
         var child = new ChildProfile("TR001", "Minh An", today.AddMonths(-40), Gender.Male, parent);
         var monitor = new HealthMonitor();
         using var listener = new FeverLogListener(monitor, _filePath);
 
+        // Act
         monitor.Record(child, today, 36.8, 15); // không sốt, không ghi
         monitor.Record(child, today, 38.6, 15);
 
+        // Assert
         var line = Assert.Single(File.ReadAllLines(_filePath));
         Assert.Contains("Trẻ Minh An sốt", line);
+        Assert.Contains("38", line);
     }
 }
 ```
 
 **Thử trên web.** Chạy chương trình, vào trang Sức khỏe, nhập 38,6 cho một trẻ rồi mở `data/fever-log.txt`.
 
-**Vì sao không phải sửa code cũ (OCP).** `HealthMonitor` chỉ phát event `FeverDetected`, không biết ai đang nghe. Trang Sức khỏe là một nơi nghe, `FeverLogListener` là nơi nghe thứ hai, đăng ký bằng `+=` từ bên ngoài. `HealthMonitor`, `HealthService` và `Health.razor` không đổi dòng nào. Đó là tác dụng của mẫu **Observer**.
+**Vì sao không phải sửa code cũ (OCP).** `HealthMonitor` chỉ phát event `FeverDetected`, không biết ai đang nghe. Trang Sức khỏe (`Health.razor`) là một nơi nghe, `FeverLogListener` là nơi nghe thứ hai, đăng ký bằng `+=` từ bên ngoài. `HealthMonitor`, `HealthService` và `Health.razor` không đổi dòng nào. Đó là tác dụng của mẫu **Observer**.
 
-**Có thể bị hỏi thêm.** `HealthMonitor` gọi từng handler trong `try/catch`, nên nếu ghi file lỗi (ví dụ hết quyền ghi) thì cảnh báo trên web vẫn hiện bình thường. `Dispose` hủy đăng ký bằng `-=` để đối tượng không bị giữ lại trong bộ nhớ.
+**Có thể bị hỏi thêm.** `HealthMonitor` gọi từng handler trong `try/catch`, nên nếu ghi file lỗi (ví dụ hết quyền ghi) thì cảnh báo trên web vẫn hiện bình thường. `Dispose` hủy đăng ký bằng `-=` để đối tượng không bị giữ lại trong bộ nhớ; còn `Lock` giúp ghi file an toàn nếu nhiều giáo viên nhập phiếu sốt cùng lúc.
